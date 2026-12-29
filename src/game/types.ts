@@ -1,0 +1,153 @@
+export type Sex = 'male' | 'female';
+export type LifeStage = 'puppy' | 'adult';
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+export type DogStatus = 'idle' | 'breeding' | 'cooldown' | 'growing' | 'on_job';
+export type StatKey = 'scent' | 'strength' | 'charm' | 'health';
+
+export type CoatColor =
+  | 'cream'
+  | 'golden'
+  | 'caramel'
+  | 'chocolate'
+  | 'charcoal'
+  | 'silver'
+  | 'ginger'
+  | 'snow';
+export type Marking = 'solid' | 'spots' | 'tuxedo' | 'mask' | 'belly';
+export type EarStyle = 'floppy' | 'pointy' | 'folded' | 'curly';
+export type TailStyle = 'wagging' | 'fluffy' | 'curly' | 'bob';
+export type EyeColor = 'espresso' | 'amber' | 'hazel' | 'sky';
+
+export interface DogGenes {
+  coatColor: CoatColor;
+  marking: Marking;
+  earStyle: EarStyle;
+  tailStyle: TailStyle;
+  eyeColor: EyeColor;
+}
+
+export interface DogStats {
+  scent: number;
+  strength: number;
+  charm: number;
+  health: number;
+}
+
+export interface Dog {
+  id: string;
+  name: string;
+  sex: Sex;
+  stage: LifeStage;
+  generation: number;
+  parentNames?: [string, string];
+  genes: DogGenes;
+  stats: DogStats;
+  vaccines: string[];
+  nutritionBoost: number;
+  rarity: Rarity;
+  status: DogStatus;
+  readyAt?: number;
+  dispatchId?: string;
+  ribbons: {
+    fashion: number;
+    popularity: number;
+  };
+}
+
+export interface FoodItem {
+  id: string;
+  name: string;
+  icon: string;
+  cost: number;
+  description: string;
+  stats: Partial<DogStats>;
+  nutritionGain: number;
+}
+
+export interface VaccineItem {
+  id: string;
+  name: string;
+  icon: string;
+  cost: number;
+  tier: number;
+  description: string;
+  stats: Partial<DogStats>;
+  rarityLift: number;
+  floorBonus: number;
+}
+
+export type DispatchKind = 'job' | 'contest';
+
+export interface DispatchDef {
+  id: string;
+  name: string;
+  kind: DispatchKind;
+  icon: string;
+  durationSec: number;
+  basePayout: number;
+  primaryStat: StatKey;
+  secondaryStat?: StatKey;
+  recommendedVaccinated: boolean;
+  description: string;
+}
+
+export interface ActiveDispatch {
+  id: string;
+  dogId: string;
+  dispatchId: string;
+  startedAt: number;
+  endsAt: number;
+}
+
+export interface ActiveBreeding {
+  id: string;
+  maleId: string;
+  femaleId: string;
+  startedAt: number;
+  endsAt: number;
+  feePaid: number;
+}
+
+export type Placement = '1st' | '2nd' | '3rd' | 'finalist';
+
+export interface ContestResult {
+  placement: Placement;
+  score: number;
+  votes: number;
+  maxVotes: number;
+  ribbonAwarded: 'fashion' | 'popularity' | null;
+}
+
+export interface CollectedReward {
+  dispatchId: string;
+  dispatchName: string;
+  kind: DispatchKind;
+  dogId: string;
+  dogName: string;
+  coins: number;
+  doubled: boolean;
+  contest?: ContestResult;
+}
+
+export type AdMode = 'bonus' | 'crazygames' | 'poki';
+export type AdPlacement = 'speed_timer' | 'double_payout' | 'free_sample';
+
+export interface SaveState {
+  version: number;
+  coins: number;
+  kennelLevel: number;
+  kennelCapacity: number;
+  dogs: Dog[];
+  activeBreedings: ActiveBreeding[];
+  activeDispatches: ActiveDispatch[];
+  bonusCooldowns: Partial<Record<AdPlacement, number>>;
+  stats: {
+    puppiesBred: number;
+    puppiesSold: number;
+    jobsCompleted: number;
+    contestsWon: number;
+    totalEarned: number;
+  };
+  onboardingDone: boolean;
+  muted: boolean;
+}
