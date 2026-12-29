@@ -105,6 +105,15 @@ type ModalState =
       restSec: number;
       endsAt: number;
     }
+  | {
+      type: 'care_anim';
+      kind: 'pet' | 'vaccine';
+      dog: Dog;
+      title: string;
+      subtitle: string;
+      response: string;
+      badge: string;
+    }
   | { type: 'reward'; reward: CollectedReward; doubling?: boolean }
   | { type: 'reset' };
 
@@ -1851,6 +1860,48 @@ export function mountApp(root: HTMLElement): () => void {
       `;
     }
 
+    if (modal.type === 'care_anim') {
+      const { kind, dog, title, subtitle, response, badge } = modal;
+      const isPet = kind === 'pet';
+      return `
+        <div class="modal-backdrop" data-action="modal-backdrop">
+          <div class="modal-card care-anim-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
+            <button type="button" class="modal-close" data-action="close-modal" aria-label="Close">×</button>
+            <div style="text-align:center;">
+              <span class="badge ${isPet ? 'rarity-rare' : 'badge-soft-rec'}">${escapeHtml(badge)}</span>
+              <h2 class="modal-title" style="margin-top:8px;">${escapeHtml(title)}</h2>
+              <p class="section-subtitle">${escapeHtml(subtitle)}</p>
+            </div>
+            <div class="play-stage care-stage ${isPet ? 'scene-pet-care' : 'scene-vet-care'}">
+              ${
+                isPet
+                  ? `<span class="stroke-hand" aria-hidden="true">🤚</span>
+                     <span class="care-float cf1" aria-hidden="true">💖</span>
+                     <span class="care-float cf2" aria-hidden="true">💕</span>
+                     <span class="care-float cf3" aria-hidden="true">✨</span>`
+                  : `<span class="vet-needle" aria-hidden="true">💉</span>
+                     <span class="vet-shield-pop" aria-hidden="true">🛡️</span>
+                     <span class="care-float cf1" aria-hidden="true">✨</span>
+                     <span class="care-float cf2" aria-hidden="true">💚</span>
+                     <span class="care-float cf3" aria-hidden="true">🦴</span>`
+              }
+              <div class="care-dog-actor ${isPet ? 'dog-pet-happy' : 'dog-vax-brave'}">
+                ${renderDogSvg(dog, { size: 118, showBadge: true })}
+              </div>
+              <span class="happy-badge">${escapeHtml(isPet ? '♥ Purring… well, wagging!' : 'Brave pup! 🛡️')}</span>
+            </div>
+            <div class="care-response-bubble">
+              <span class="care-response-icon" aria-hidden="true">${isPet ? '🐶' : '🩺'}</span>
+              <p>${escapeHtml(response)}</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-block" data-action="close-modal">
+              ${isPet ? `Aww, Good ${escapeHtml(dog.name)}!` : `All Done, Brave ${escapeHtml(dog.name)}!`}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
     if (modal.type === 'send_anim') {
       const { dog, dispatch, estimatedMin, estimatedMax, restSec, endsAt } = modal;
       const isGala = dispatch.id === 'fashion-show';
@@ -2187,7 +2238,25 @@ export function mountApp(root: HTMLElement): () => void {
   render();
 
   const onClick = async (event: MouseEvent): Promise<void> => {
-    const target = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-action]');
+    const rawTarget = event.target as HTMLElement | null;
+    if (rawTarget?.closest('.care-dog-actor, .duo-dog-actor, .dog-portrait')) {
+      const icons = ['💖', '💕', '✨', '♥'];
+      for (let i = 0; i < 3; i += 1) {
+        const spark = document.createElement('span');
+        spark.className = 'tap-heart-burst';
+        spark.textContent = icons[(Math.floor(Math.random() * icons.length))];
+        spark.style.left = `${event.clientX + (i - 1) * 18}px`;
+        spark.style.top = `${event.clientY - i * 8}px`;
+        spark.style.animationDelay = `${i * 0.06}s`;
+        document.body.appendChild(spark);
+        window.setTimeout(() => spark.remove(), 1100);
+      }
+      if (rawTarget.closest('.care-dog-actor, .duo-dog-actor')) {
+        soundFx.playPop();
+      }
+    }
+
+    const target = rawTarget?.closest<HTMLElement>('[data-action]');
     if (!target) return;
     const action = target.dataset.action;
     if (!action) return;
@@ -2687,12 +2756,33 @@ export function mountApp(root: HTMLElement): () => void {
         );
         const dogId = selectEl?.value ?? state.dogs[0]?.id;
         if (!dogId) return;
+        const invEntry = (state.inventory ?? []).find((item) => item.id === entryId);
+        const dog = state.dogs.find((d) => d.id === dogId);
+        const vacDef =
+          invEntry?.kind === 'vaccine'
+            ? VACCINES.find((v) => v.id === invEntry.itemId)
+            : undefined;
         const res = useInventoryItem(state, entryId, dogId, Date.now());
         if (res.ok) {
           const tick = tickState(state, Date.now());
+          const matured = tick.maturedIds.includes(dogId);
           if (res.gotSick) {
             showToast(res.message ?? 'Dog ate expired food and got sick!', 'error');
-          } else if (tick.maturedIds.includes(dogId)) {
+          } else if (vacDef && dog) {
+            soundFx.playFanfare();
+            grantXp(20);
+            modal = {
+              type: 'care_anim',
+              kind: 'vaccine',
+              dog,
+              badge: `${vacDef.icon} ${vacDef.name}`,
+              title: matured ? `${dog.name} Grew Up! 🎉` : `Vaccinating ${dog.name}`,
+              subtitle: `Quick, gentle Tier ${vacDef.tier} wellness shield (+${Math.round(vacDef.rarityLift * 100)}% Rare Lift).`,
+              response: matured
+                ? `${dog.name} was super brave for the vet, earned their shield, and grew into an adult!`
+                : `Boop — all done! ${dog.name} gave a tiny brave bark and earned a shiny treat & health shield! 🛡️`,
+            };
+          } else if (matured) {
             soundFx.playFanfare();
             grantXp(20);
             showToast(`${res.message} They grew into an adult! 🎉`, 'success');
@@ -2787,20 +2877,26 @@ export function mountApp(root: HTMLElement): () => void {
       case 'pet-dog': {
         const dogId = target.dataset.dogId;
         if (!dogId) return;
+        const dog = state.dogs.find((d) => d.id === dogId);
         const res = petDog(state, dogId);
-        if (res.ok) {
+        if (res.ok && dog) {
           const tick = tickState(state, Date.now());
-          if (tick.maturedIds.includes(dogId)) {
-            soundFx.playFanfare();
-            persist();
-            render();
-            showToast('Your puppy grew into an adult! 🎉', 'success');
-          } else {
-            soundFx.playBark();
-            persist();
-            render();
-            showToast(res.message ?? 'Happy pup! ♥', 'success');
-          }
+          const matured = tick.maturedIds.includes(dogId);
+          if (matured) soundFx.playFanfare();
+          else soundFx.playBark();
+          persist();
+          modal = {
+            type: 'care_anim',
+            kind: 'pet',
+            dog,
+            badge: '🤚 Gentle Petting',
+            title: matured ? `${dog.name} Grew Up! 🎉` : `Petting ${dog.name}`,
+            subtitle: 'Soft, slow strokes along the ears and head.',
+            response: matured
+              ? `${dog.name} soaked up all the love and grew into a happy, confident adult!`
+              : `${dog.name} leans into your hand, closes their eyes happily, and wags their tail nonstop! ♥`,
+          };
+          render();
         } else {
           showToast(res.error ?? 'Could not pet dog.', 'error');
         }
@@ -2833,19 +2929,28 @@ export function mountApp(root: HTMLElement): () => void {
         const dogId = target.dataset.dogId;
         const vaccineId = target.dataset.vaccineId;
         if (!dogId || !vaccineId) return;
+        const dog = state.dogs.find((d) => d.id === dogId);
+        const vac = VACCINES.find((v) => v.id === vaccineId);
         const res = applyVaccine(state, dogId, vaccineId);
-        if (res.ok) {
+        if (res.ok && dog && vac) {
           const tick = tickState(state, Date.now());
+          const matured = tick.maturedIds.includes(dogId);
           soundFx.playFanfare();
+          grantXp(20);
           persist();
+          modal = {
+            type: 'care_anim',
+            kind: 'vaccine',
+            dog,
+            badge: `${vac.icon} ${vac.name}`,
+            title: matured ? `${dog.name} Grew Up! 🎉` : `Vaccinating ${dog.name}`,
+            subtitle: `Quick, gentle Tier ${vac.tier} wellness shield (+${Math.round(vac.rarityLift * 100)}% Rare Lift).`,
+            response: matured
+              ? `${dog.name} was super brave for the vet, earned their shield, and grew into an adult!`
+              : `Boop — all done! ${dog.name} gave a tiny brave bark and earned a shiny treat & health shield! 🛡️`,
+          };
           render();
           triggerCoinPop();
-          showToast(
-            tick.maturedIds.includes(dogId)
-              ? `${res.message} They grew into an adult! 🎉`
-              : (res.message ?? 'Vaccine applied!'),
-            'success'
-          );
         } else {
           showToast(res.error ?? 'Could not apply vaccine.', 'error');
         }

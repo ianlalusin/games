@@ -2941,6 +2941,336 @@ p {
   color: #8a5a1e;
 }
 
+/* Interactive Petting (Hand Stroke) & Vaccination Care Screen */
+.care-anim-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.care-stage {
+  height: 190px;
+}
+
+.scene-pet-care {
+  background: linear-gradient(180deg, #fff1f5 0%, #fff8ee 65%, #f5dfc6 65%, #ebd0b1 100%);
+}
+
+.scene-vet-care {
+  background: linear-gradient(180deg, #e7f6f1 0%, #f7fcf9 66%, #dfeee6 66%, #cfe5d8 100%);
+}
+
+.care-dog-actor {
+  position: relative;
+  z-index: 2;
+}
+
+.dog-pet-happy {
+  animation: dog-pet-bliss 1.2s ease-in-out infinite;
+}
+
+@keyframes dog-pet-bliss {
+  0%, 100% {
+    transform: rotate(-2deg) scale(1);
+  }
+  25% {
+    transform: rotate(2.5deg) translateY(3px) scale(1.03, 0.97);
+  }
+  50% {
+    transform: rotate(-1.5deg) translateY(1px) scale(1.02);
+  }
+  75% {
+    transform: rotate(2deg) translateY(3px) scale(1.03, 0.97);
+  }
+}
+
+.stroke-hand {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  z-index: 4;
+  font-size: 2.35rem;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 5px rgba(58, 38, 26, 0.2));
+  animation: hand-stroke-glide 1.5s ease-in-out infinite;
+}
+
+@keyframes hand-stroke-glide {
+  0% {
+    transform: translate(-54px, 0) rotate(-18deg);
+  }
+  45% {
+    transform: translate(12px, 10px) rotate(14deg);
+  }
+  65% {
+    transform: translate(22px, 2px) rotate(18deg);
+  }
+  100% {
+    transform: translate(-54px, 0) rotate(-18deg);
+  }
+}
+
+.dog-vax-brave {
+  animation: dog-vax-hop 2.4s ease-in-out infinite;
+}
+
+@keyframes dog-vax-hop {
+  0%, 30% {
+    transform: translateY(0) rotate(0deg);
+  }
+  40% {
+    transform: translateY(2px) scale(1.02, 0.97);
+  }
+  55% {
+    transform: translateY(-10px) rotate(2deg) scale(1.04);
+  }
+  75%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+}
+
+.vet-needle {
+  position: absolute;
+  top: 48px;
+  right: 26%;
+  z-index: 4;
+  font-size: 2rem;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(58, 38, 26, 0.2));
+  animation: needle-gentle-boop 2.4s ease-in-out infinite;
+}
+
+@keyframes needle-gentle-boop {
+  0% {
+    opacity: 0;
+    transform: translate(26px, -22px) rotate(-12deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(6px, -6px) rotate(-6deg);
+  }
+  38% {
+    opacity: 1;
+    transform: translate(-12px, 12px) rotate(0deg);
+  }
+  48% {
+    opacity: 0;
+    transform: translate(4px, -4px) scale(0.8);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.vet-shield-pop {
+  position: absolute;
+  top: 30px;
+  left: 50%;
+  z-index: 4;
+  font-size: 2.2rem;
+  pointer-events: none;
+  filter: drop-shadow(0 0 10px rgba(94, 139, 100, 0.55));
+  animation: shield-burst 2.4s ease-in-out infinite;
+}
+
+@keyframes shield-burst {
+  0%, 38% {
+    opacity: 0;
+    transform: translate(-50%, 10px) scale(0.4);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(-50%, -8px) scale(1.25);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -14px) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -22px) scale(0.95);
+  }
+}
+
+.care-float {
+  position: absolute;
+  font-size: 1.45rem;
+  pointer-events: none;
+  z-index: 3;
+  animation: care-rise 2.2s ease-in-out infinite;
+}
+
+.care-float.cf1 { left: 18%; bottom: 36px; animation-delay: 0s; }
+.care-float.cf2 { right: 18%; bottom: 42px; animation-delay: 0.7s; }
+.care-float.cf3 { left: 30%; top: 20px; animation-delay: 1.3s; }
+
+@keyframes care-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.8);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-28px) scale(1.18);
+  }
+}
+
+.care-response-bubble {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 14px;
+}
+
+.care-response-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.care-response-bubble p {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+/* Lively Idle, Hover & Interactive Tap Animations */
+.dog-portrait:not(.is-resting) .dog-svg {
+  animation: dog-idle-breathe 3.4s ease-in-out infinite;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.dog-portrait:not(.is-resting) .dog-tail {
+  animation: dog-tail-wag-live 1.15s ease-in-out infinite;
+}
+
+.dog-card:hover .dog-portrait:not(.is-resting) .dog-svg,
+.starter-card:hover .dog-svg {
+  transform: scale(1.07) rotate(-2deg) translateY(-2px);
+}
+
+.dog-card:hover .dog-portrait:not(.is-resting) .dog-tail,
+.starter-card:hover .dog-tail,
+.playroom-stage .dog-tail {
+  animation: dog-tail-wag-live 0.42s ease-in-out infinite;
+}
+
+@keyframes dog-idle-breathe {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-2px) scale(1.018, 0.99);
+  }
+}
+
+@keyframes dog-tail-wag-live {
+  0%, 100% {
+    transform: rotate(-10deg);
+  }
+  50% {
+    transform: rotate(16deg);
+  }
+}
+
+.dog-svg .rarity-aura {
+  animation: rarity-aura-pulse 2.8s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes rarity-aura-pulse {
+  0%, 100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Smooth Tab & Card Entrance */
+.main-content > section {
+  animation: section-rise-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes section-rise-in {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Springy Tactile Press */
+.btn:active:not(:disabled),
+.starter-card:active,
+.interact-card:active:not(:disabled),
+.play-dog-pill:active,
+.nav-tab:active {
+  transform: scale(0.96);
+}
+
+/* Click-to-pet heart burst particle */
+.tap-heart-burst {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  font-size: 1.35rem;
+  transform: translate(-50%, -50%);
+  animation: tap-heart-pop 0.95s ease-out forwards;
+}
+
+@keyframes tap-heart-pop {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(-50%, -95%) scale(1.25) rotate(-8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -155%) scale(0.9) rotate(10deg);
+  }
+}
+
+.care-dog-actor,
+.duo-dog-actor {
+  cursor: pointer;
+}
+
+.care-dog-actor:active,
+.duo-dog-actor:active {
+  transform: scale(0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dog-svg,
+  .dog-tail,
+  .stroke-hand,
+  .vet-needle,
+  .vet-shield-pop,
+  .care-float,
+  .owner-dog-duo,
+  .main-content > section,
+  .tap-heart-burst {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+
+
 
 
 
