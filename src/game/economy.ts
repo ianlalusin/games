@@ -461,8 +461,8 @@ export function collectDispatch(
   }
 
   state.activeDispatches.splice(index, 1);
-  dog.status = 'idle';
-  delete dog.readyAt;
+  dog.status = 'cooldown';
+  dog.readyAt = now + dispatch.durationSec * 10 * 1000;
   delete dog.dispatchId;
 
   state.coins += coins;

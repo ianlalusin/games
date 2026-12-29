@@ -61,6 +61,15 @@ type ModalState =
       mutatedGenes: Array<keyof DogGenes>;
       resolved?: boolean;
     }
+  | {
+      type: 'send_anim';
+      dog: Dog;
+      dispatch: DispatchDef;
+      estimatedMin: number;
+      estimatedMax: number;
+      restSec: number;
+      endsAt: number;
+    }
   | { type: 'reward'; reward: CollectedReward; doubling?: boolean }
   | { type: 'reset' };
 
@@ -539,11 +548,17 @@ export function mountApp(root: HTMLElement): () => void {
           )
           .join('');
 
+        const isResting = dog.status === 'cooldown';
         return `
-          <article class="dog-card">
+          <article class="dog-card ${isResting ? 'is-resting-card' : ''}">
             <div class="dog-card-top">
-              <div class="dog-portrait">
+              <div class="dog-portrait ${isResting ? 'is-resting' : ''}">
                 ${renderDogSvg(dog, { size: 96, showBadge: true })}
+                ${
+                  isResting
+                    ? `<div class="zzz-layer" aria-hidden="true"><span class="zzz z1">z</span><span class="zzz z2">Z</span><span class="zzz z3">💤</span></div>`
+                    : ''
+                }
               </div>
               <div class="dog-meta">
                 <div class="dog-name-row">
@@ -849,7 +864,8 @@ export function mountApp(root: HTMLElement): () => void {
           </div>
         </div>
         <div class="badge-row">
-          <span class="badge badge-gen">⏱️ ${def.durationSec}s</span>
+          <span class="badge badge-gen">⏱️ ${def.kind === 'contest' ? 'Show' : 'Work'}: ${formatDuration(def.durationSec * 1000)}</span>
+          <span class="badge badge-rest">😴 Rest: ${formatDuration(def.durationSec * 10 * 1000)} (10×)</span>
           <span class="badge rarity-uncommon">Focus: ${titleCase(def.primaryStat)}${def.secondaryStat ? ` + ${titleCase(def.secondaryStat)}` : ''}</span>
           ${def.recommendedVaccinated ? `<span class="badge badge-soft-rec">Recommended: Vaccinated</span>` : ''}
         </div>
@@ -1292,13 +1308,117 @@ export function mountApp(root: HTMLElement): () => void {
       `;
     }
 
+    if (modal.type === 'send_anim') {
+      const { dog, dispatch, estimatedMin, estimatedMax, restSec, endsAt } = modal;
+      const isGala = dispatch.id === 'fashion-show';
+      const isPop = dispatch.id === 'popularity-contest';
+      const isSled = dispatch.id === 'sled-pull';
+      const isRescue = dispatch.id === 'search-rescue';
+      const sceneClass = isGala
+        ? 'scene-gala'
+        : isPop
+          ? 'scene-popularity'
+          : isSled
+            ? 'scene-sled'
+            : isRescue
+              ? 'scene-rescue'
+              : 'scene-scent';
+
+      const sceneCopy = isGala
+        ? dog.sex === 'male'
+          ? `All dressed up in a top hat & bow tie — strutting the gala runway!`
+          : `All dressed up in a golden tiara & satin bow — sparkling on the gala runway!`
+        : isPop
+          ? `So happy to meet the cheering crowd!`
+          : isSled
+            ? `Wheee! Joyful snow-day dash through the pines!`
+            : isRescue
+              ? `Happy trail explorer ready for adventure!`
+              : `Playing sniff-and-seek for hidden treats!`;
+
+      const outfitOverlay = isGala
+        ? dog.sex === 'male'
+          ? `<div class="dog-outfit outfit-male" aria-hidden="true">
+               <span class="outfit-tophat">🎩</span>
+               <span class="outfit-bowtie">🎀</span>
+             </div>`
+          : `<div class="dog-outfit outfit-female" aria-hidden="true">
+               <span class="outfit-tiara">👑</span>
+               <span class="outfit-bow">🎀</span>
+             </div>`
+        : '';
+
+      const sceneProps = isGala
+        ? `<div class="runway-carpet" aria-hidden="true"></div>
+           <span class="scene-float sf1" aria-hidden="true">✨</span>
+           <span class="scene-float sf2" aria-hidden="true">📸</span>
+           <span class="scene-float sf3" aria-hidden="true">💛</span>`
+        : isPop
+          ? `<span class="scene-float sf1" aria-hidden="true">💖</span>
+             <span class="scene-float sf2" aria-hidden="true">🌟</span>
+             <span class="scene-float sf3" aria-hidden="true">👏</span>`
+          : isSled
+            ? `<span class="scene-float sf1" aria-hidden="true">❄️</span>
+               <span class="scene-float sf2" aria-hidden="true">🛷</span>
+               <span class="scene-float sf3" aria-hidden="true">❄️</span>`
+            : isRescue
+              ? `<span class="scene-float sf1" aria-hidden="true">🌲</span>
+                 <span class="scene-float sf2" aria-hidden="true">✨</span>
+                 <span class="scene-float sf3" aria-hidden="true">🐾</span>`
+              : `<span class="scene-float sf1" aria-hidden="true">🦴</span>
+                 <span class="scene-float sf2" aria-hidden="true">🔍</span>
+                 <span class="scene-float sf3" aria-hidden="true">✨</span>`;
+
+      const remainMs = Math.max(0, endsAt - Date.now());
+
+      return `
+        <div class="modal-backdrop" data-action="modal-backdrop">
+          <div class="modal-card send-anim-card" role="dialog" aria-modal="true" aria-label="${escapeHtml(dispatch.name)} playtime">
+            <button type="button" class="modal-close" data-action="close-modal" aria-label="Close">×</button>
+            <div style="text-align:center;">
+              <span class="badge ${isGala || isPop ? 'rarity-epic' : 'rarity-uncommon'}">${dispatch.icon} ${escapeHtml(dispatch.name)}</span>
+              <h2 class="modal-title" style="margin-top:8px;">${escapeHtml(dog.name)} is having a blast!</h2>
+              <p class="section-subtitle">${escapeHtml(sceneCopy)}</p>
+            </div>
+            <div class="play-stage ${sceneClass}">
+              ${sceneProps}
+              <div class="play-dog-actor ${isGala ? 'actor-runway' : 'actor-play'}">
+                <div class="actor-inner">
+                  ${renderDogSvg(dog, { size: 108, showBadge: true })}
+                  ${outfitOverlay}
+                </div>
+              </div>
+              <span class="happy-badge" aria-hidden="true">😊 Happy!</span>
+            </div>
+            <div class="send-summary-grid">
+              <div class="send-summary-pill">
+                <span>⏱️ Duration</span>
+                <strong data-timer-label="send-${escapeHtml(dog.id)}" data-ends-at="${endsAt}">${formatDuration(remainMs)}</strong>
+              </div>
+              <div class="send-summary-pill">
+                <span>🪙 Est. Earnings</span>
+                <strong>${estimatedMin}–${estimatedMax}</strong>
+              </div>
+              <div class="send-summary-pill">
+                <span>😴 Rest After (10×)</span>
+                <strong>${formatDuration(restSec * 1000)}</strong>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary btn-block" data-action="close-modal">
+              Yay! Have Fun, ${escapeHtml(dog.name)}!
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
     if (modal.type === 'reset') {
       return `
         <div class="modal-backdrop" data-action="modal-backdrop">
           <div class="modal-card" role="dialog" aria-modal="true" aria-label="Reset save">
             <button type="button" class="modal-close" data-action="close-modal" aria-label="Close">×</button>
             <h2 class="modal-title">Reset Kennel Save?</h2>
-            <p class="section-subtitle">This clears your dogs, coins, ribbons, and upgrades and starts fresh with a new starter pair.</p>
+            <p class="section-subtitle">This clears your dogs, coins, ribbons, and upgrades and returns you to the free starter dog picker.</p>
             <div class="modal-actions">
               <button type="button" class="btn btn-sm btn-secondary" data-action="close-modal">Cancel</button>
               <button type="button" class="btn btn-sm btn-coral" data-action="confirm-reset">Yes, Reset Save</button>
@@ -1381,7 +1501,7 @@ export function mountApp(root: HTMLElement): () => void {
               data-action="starter-sex"
               data-sex="male"
             >
-              ♂ Males (5 Breeds)
+              ♂ Males (${STARTER_DOGS.filter((d) => d.sex === 'male').length} Breeds)
             </button>
             <button
               type="button"
@@ -1389,7 +1509,7 @@ export function mountApp(root: HTMLElement): () => void {
               data-action="starter-sex"
               data-sex="female"
             >
-              ♀ Females (5 Breeds)
+              ♀ Females (${STARTER_DOGS.filter((d) => d.sex === 'female').length} Breeds)
             </button>
           </div>
         </header>
@@ -1746,8 +1866,25 @@ export function mountApp(root: HTMLElement): () => void {
         );
         const dogId = selectEl?.value ?? dispatchSelection.get(dispatchId);
         if (!dogId) return;
-        const res = startDispatch(state, dogId, dispatchId, Date.now());
-        if (res.ok) {
+        const dog = state.dogs.find((d) => d.id === dogId);
+        const def = DISPATCHES.find((d) => d.id === dispatchId);
+        const now = Date.now();
+        const match = dog && def ? getJobMatchRating(dog, def) : null;
+        const res = startDispatch(state, dogId, dispatchId, now);
+        if (res.ok && dog && def && match) {
+          soundFx.playFanfare();
+          persist();
+          modal = {
+            type: 'send_anim',
+            dog,
+            dispatch: def,
+            estimatedMin: match.estimatedMin,
+            estimatedMax: match.estimatedMax,
+            restSec: def.durationSec * 10,
+            endsAt: dog.readyAt ?? now + def.durationSec * 1000,
+          };
+          render();
+        } else if (res.ok) {
           soundFx.playBark();
           persist();
           render();

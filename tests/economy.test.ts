@@ -390,8 +390,8 @@ describe('dispatches and contest scoring', () => {
     expect(state.coins).toBe(100 + collected.reward!.coins);
     expect(state.stats.jobsCompleted).toBe(1);
     expect(state.stats.totalEarned).toBe(collected.reward!.coins);
-    expect(male.status).toBe('idle');
-    expect(male.readyAt).toBeUndefined();
+    expect(male.status).toBe('cooldown');
+    expect(male.readyAt).toBe(endsAt + job.durationSec * 10 * 1000);
     expect(male.dispatchId).toBeUndefined();
 
     // Idempotent second call fails without modifying state
@@ -438,8 +438,11 @@ describe('dispatches and contest scoring', () => {
     expect(starDog.ribbons.fashion).toBe(1);
     expect(state.stats.contestsWon).toBe(1);
 
-    // Star dog wins Popularity Contest (awards 'popularity' ribbon)
-    startDispatch(state, starDog.id, 'popularity-contest', 100_000);
+    // Star dog rests for 10x the Gala Night duration, then enters Popularity Contest
+    expect(starDog.status).toBe('cooldown');
+    tickState(state, starDog.readyAt!);
+    expect(starDog.status).toBe('idle');
+    startDispatch(state, starDog.id, 'popularity-contest', 500_000);
     const popActive = state.activeDispatches[0];
     const popRes = collectDispatch(state, popActive.id, false, popActive.endsAt, () => 0.8);
     expect(popRes.ok).toBe(true);

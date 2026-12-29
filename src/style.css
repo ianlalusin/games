@@ -1851,3 +1851,303 @@ p {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* 10× Rest Badge & Cozy Resting Animation */
+.badge-rest {
+  background: #ede9fe;
+  color: #5b3b8c;
+  border: 1px solid #d5c8f6;
+}
+
+.dog-card.is-resting-card {
+  background: linear-gradient(180deg, #fcfaff 0%, #ffffff 100%);
+  border-color: #dfd7f3;
+}
+
+.dog-portrait {
+  position: relative;
+}
+
+.dog-portrait.is-resting .dog-svg {
+  animation: dog-sleep-breathe 2.6s ease-in-out infinite;
+  opacity: 0.92;
+}
+
+.dog-portrait.is-resting .dog-tail {
+  animation: none !important;
+}
+
+.zzz-layer {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  pointer-events: none;
+  width: 36px;
+  height: 44px;
+}
+
+.zzz {
+  position: absolute;
+  font-weight: 900;
+  color: #7c5cb0;
+  animation: zzz-float 2.8s ease-in-out infinite;
+  opacity: 0;
+}
+
+.zzz.z1 {
+  font-size: 0.72rem;
+  left: 4px;
+  bottom: 6px;
+  animation-delay: 0s;
+}
+
+.zzz.z2 {
+  font-size: 0.92rem;
+  left: 12px;
+  bottom: 12px;
+  animation-delay: 0.9s;
+}
+
+.zzz.z3 {
+  font-size: 0.85rem;
+  left: 18px;
+  bottom: 18px;
+  animation-delay: 1.8s;
+}
+
+@keyframes dog-sleep-breathe {
+  0%, 100% {
+    transform: scale(1) translateY(0);
+  }
+  50% {
+    transform: scale(1.03, 0.97) translateY(2px);
+  }
+}
+
+@keyframes zzz-float {
+  0% {
+    opacity: 0;
+    transform: translate(0, 4px) scale(0.8);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(8px, -20px) scale(1.1);
+  }
+}
+
+/* Playful Send Animation Modal (Gala Runway + Happy Chores) */
+.send-anim-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.play-stage {
+  position: relative;
+  height: 176px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scene-gala {
+  background: linear-gradient(180deg, #2c1e3e 0%, #5a3869 58%, #f8e5cc 58%, #f0d2ac 100%);
+}
+
+.scene-popularity {
+  background: linear-gradient(180deg, #ffe7f1 0%, #fff6e5 100%);
+}
+
+.scene-sled {
+  background: linear-gradient(180deg, #cfe8ff 0%, #eef7ff 62%, #ffffff 62%, #e6f2ff 100%);
+}
+
+.scene-rescue {
+  background: linear-gradient(180deg, #dff3e4 0%, #f4fbf1 62%, #dcead6 62%, #c9dec1 100%);
+}
+
+.scene-scent {
+  background: linear-gradient(180deg, #fff3d6 0%, #fffaf0 65%, #f2e1bc 65%, #e7d19f 100%);
+}
+
+.runway-carpet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  height: 44px;
+  background: linear-gradient(90deg, #b8324a, #dc4c64, #b8324a);
+  border-top: 3px solid #f6c96c;
+  border-bottom: 3px solid #f6c96c;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.play-dog-actor {
+  position: relative;
+  z-index: 2;
+}
+
+.actor-inner {
+  position: relative;
+  display: inline-block;
+}
+
+.actor-runway {
+  animation: runway-strut 2.8s ease-in-out infinite;
+}
+
+.actor-play {
+  animation: happy-play-bounce 1.15s ease-in-out infinite;
+}
+
+@keyframes runway-strut {
+  0% {
+    transform: translateX(-82px) translateY(0) rotate(-3deg);
+  }
+  25% {
+    transform: translateX(-25px) translateY(-8px) rotate(3deg);
+  }
+  50% {
+    transform: translateX(0) translateY(-2px) scale(1.06);
+  }
+  75% {
+    transform: translateX(28px) translateY(-8px) rotate(-3deg);
+  }
+  100% {
+    transform: translateX(82px) translateY(0) rotate(3deg);
+  }
+}
+
+@keyframes happy-play-bounce {
+  0%, 100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(2deg) scale(1.04);
+  }
+}
+
+/* Sex-Based Gala Night Dress-Up Overlays */
+.dog-outfit {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.outfit-tophat {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-8deg);
+  font-size: 2rem;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3));
+}
+
+.outfit-bowtie {
+  position: absolute;
+  top: 56%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1.25rem;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+}
+
+.outfit-tiara {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1.9rem;
+  filter: drop-shadow(0 2px 4px rgba(255, 215, 100, 0.7));
+}
+
+.outfit-bow {
+  position: absolute;
+  top: 22%;
+  right: 18%;
+  transform: rotate(16deg);
+  font-size: 1.35rem;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.2));
+}
+
+.scene-float {
+  position: absolute;
+  font-size: 1.35rem;
+  pointer-events: none;
+  animation: scene-sparkle 2.2s ease-in-out infinite;
+}
+
+.scene-float.sf1 {
+  top: 16px;
+  left: 14%;
+  animation-delay: 0s;
+}
+
+.scene-float.sf2 {
+  top: 18px;
+  right: 14%;
+  animation-delay: 0.7s;
+}
+
+.scene-float.sf3 {
+  bottom: 24px;
+  right: 18%;
+  animation-delay: 1.3s;
+}
+
+@keyframes scene-sparkle {
+  0%, 100% {
+    transform: translateY(0) scale(0.95);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translateY(-10px) scale(1.18);
+    opacity: 1;
+  }
+}
+
+.happy-badge {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.92);
+  color: #3a261a;
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid #f0d7b8;
+  box-shadow: 0 2px 6px rgba(58, 38, 26, 0.1);
+}
+
+.send-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.send-summary-pill {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 6px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.send-summary-pill strong {
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+

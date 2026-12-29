@@ -5,15 +5,17 @@ import { mixBreed } from '../src/game/genetics';
 import { createInitialState } from '../src/game/storage';
 
 describe('starter dogs & breeds', () => {
-  it('provides at least 5 male and 5 female starters with distinct common breeds', () => {
+  it('provides 6 male (including Pomeranian) and 5 female starters with common breeds', () => {
     const males = STARTER_DOGS.filter((d) => d.sex === 'male');
     const females = STARTER_DOGS.filter((d) => d.sex === 'female');
 
-    expect(males.length).toBeGreaterThanOrEqual(5);
+    expect(males.length).toBeGreaterThanOrEqual(6);
     expect(females.length).toBeGreaterThanOrEqual(5);
+    expect(males.some((d) => d.breed === 'Pomeranian')).toBe(true);
+    expect(females.some((d) => d.breed === 'Pomeranian')).toBe(true);
 
-    const breeds = new Set(STARTER_DOGS.map((d) => d.breed));
-    expect(breeds.size).toBe(STARTER_DOGS.length);
+    const ids = new Set(STARTER_DOGS.map((d) => d.id));
+    expect(ids.size).toBe(STARTER_DOGS.length);
 
     for (const starter of STARTER_DOGS) {
       expect(starter.stats.vigor).toBeGreaterThan(0);

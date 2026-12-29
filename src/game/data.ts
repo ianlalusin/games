@@ -142,7 +142,7 @@ export const DISPATCHES: DispatchDef[] = [
   },
   {
     id: 'fashion-show',
-    name: 'Dog Fashion Show',
+    name: 'Gala Night Fashion Show',
     kind: 'contest',
     icon: '🎀',
     durationSec: 28,
@@ -150,7 +150,7 @@ export const DISPATCHES: DispatchDef[] = [
     primaryStat: 'charm',
     secondaryStat: 'attitude',
     recommendedVaccinated: true,
-    description: 'Strut down the sunlit runway for podium ribbons and prize coins.',
+    description: 'Dress to impress and walk the sunlit gala runway for podium ribbons and prize coins.',
   },
   {
     id: 'popularity-contest',
@@ -327,6 +327,21 @@ export const STARTER_DOGS: StarterTemplate[] = [
       eyeColor: 'espresso',
     },
     stats: { vigor: 23, charm: 25, attitude: 30, wit: 20 },
+  },
+  {
+    id: 'starter-m-pom',
+    suggestedName: 'Pip',
+    sex: 'male',
+    breed: 'Pomeranian',
+    tagline: 'Fluffy dapper gent with dazzling charm and runway flair.',
+    genes: {
+      coatColor: 'cream',
+      marking: 'belly',
+      earStyle: 'pointy',
+      tailStyle: 'fluffy',
+      eyeColor: 'amber',
+    },
+    stats: { vigor: 20, charm: 30, attitude: 27, wit: 21 },
   },
 
   // 5 Female Starters
