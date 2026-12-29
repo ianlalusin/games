@@ -1,11 +1,14 @@
 import {
   DISPATCHES,
   FOODS,
+  INTERACT_ACTIONS,
   KENNEL_TIERS,
   KENNEL_UPGRADE_COSTS,
   RESCUE_ADOPT_COST,
   STARTER_DOGS,
+  TRICKS,
   VACCINES,
+  WEEKLY_TALENT_SHOW_INTERVAL_MS,
 } from './data';
 import {
   breedDogs,
@@ -24,12 +27,14 @@ import type {
   Dog,
   DogGenes,
   GalleryPhoto,
+  InteractAction,
   PhotoRarity,
   Placement,
   Rarity,
   SaveState,
   Sex,
   StatKey,
+  TrickId,
 } from './types';
 
 export interface ActionResult {
@@ -797,3 +802,220 @@ export function speedUpTimer(
 
   return { ok: false, error: 'Unknown timer type.' };
 }
+
+export function getInteractCooldownRemainingMs(
+  dog: Dog,
+  action: InteractAction,
+  now: number = Date.now()
+): number {
+  const readyAt = dog.interactCooldowns?.[action];
+  if (typeof readyAt !== 'number' || !Number.isFinite(readyAt)) return 0;
+  return Math.max(0, readyAt - now);
+}
+
+export function interactWithDog(
+  state: SaveState,
+  dogId: string,
+  action: InteractAction,
+  now: number = Date.now()
+): ActionResult & { connectionGain?: number; newConnection?: number } {
+  const dog = state.dogs.find((d) => d.id === dogId);
+  if (!dog) {
+    return { ok: false, error: 'Dog not found.' };
+  }
+
+  const def = INTERACT_ACTIONS.find((a) => a.id === action);
+  if (!def) {
+    return { ok: false, error: 'Unknown interaction.' };
+  }
+
+  const remain = getInteractCooldownRemainingMs(dog, action, now);
+  if (remain > 0) {
+    return { ok: false, error: `${dog.name} needs a break before ${def.label.toLowerCase()} again.` };
+  }
+
+  if (state.coins < def.cost) {
+    return { ok: false, error: `Need ${def.cost} coins for ${def.label}.` };
+  }
+
+  state.coins -= def.cost;
+  const prevConn = dog.connection ?? 0;
+  const newConnection = Math.min(100, prevConn + def.connectionGain);
+  dog.connection = newConnection;
+  if (action === 'pet') {
+    dog.petCount = (dog.petCount ?? 0) + 1;
+  }
+  dog.interactCooldowns = {
+    ...(dog.interactCooldowns ?? {}),
+    [action]: now + def.cooldownSec * 1000,
+  };
+
+  const verb =
+    action === 'walk_park'
+      ? `loved strolling to the park with you!`
+      : action === 'throw_ball'
+        ? `happily chased the ball!`
+        : action === 'give_treat'
+          ? `munched the treat happily!`
+          : `nuzzled happily into your hand!`;
+
+  return {
+    ok: true,
+    connectionGain: newConnection - prevConn,
+    newConnection,
+    message: `${dog.name} ${verb} (+${def.connectionGain} Connection)`,
+  };
+}
+
+export function learnTrick(
+  state: SaveState,
+  dogId: string,
+  trickId: TrickId
+): ActionResult {
+  const dog = state.dogs.find((d) => d.id === dogId);
+  if (!dog) {
+    return { ok: false, error: 'Dog not found.' };
+  }
+
+  const trick = TRICKS.find((t) => t.id === trickId);
+  if (!trick) {
+    return { ok: false, error: 'Trick not found.' };
+  }
+
+  const owned = dog.tricks ?? [];
+  if (owned.includes(trickId)) {
+    return { ok: false, error: `${dog.name} already knows ${trick.name}!` };
+  }
+
+  const conn = dog.connection ?? 0;
+  if (conn < trick.minConnection) {
+    return {
+      ok: false,
+      error: `Needs ${trick.minConnection} Connection to learn ${trick.name} (currently ${conn}).`,
+    };
+  }
+
+  if (state.coins < trick.cost) {
+    return { ok: false, error: `Need ${trick.cost} coins to teach ${trick.name}.` };
+  }
+
+  state.coins -= trick.cost;
+  dog.tricks = [...owned, trickId];
+
+  return {
+    ok: true,
+    message: `${dog.name} learned ${trick.name}! ${trick.icon}`,
+  };
+}
+
+export function enterWeeklyTalentShow(
+  state: SaveState,
+  dogId: string,
+  now: number = Date.now(),
+  rng: () => number = Math.random
+): { ok: boolean; reward?: CollectedReward; error?: string } {
+  const dog = state.dogs.find((d) => d.id === dogId);
+  if (!dog) {
+    return { ok: false, error: 'Dog not found.' };
+  }
+
+  if (dog.stage !== 'adult') {
+    return { ok: false, error: 'Only adult dogs can enter the Weekly Talent Show.' };
+  }
+
+  if (dog.status !== 'idle') {
+    return { ok: false, error: `${dog.name} is currently busy or resting.` };
+  }
+
+  const tricks = dog.tricks ?? [];
+  if (tricks.length === 0) {
+    return {
+      ok: false,
+      error: `${dog.name} must learn at least 1 trick in Playroom first!`,
+    };
+  }
+
+  const nextAt = state.weeklyTalentShow?.nextAt ?? 0;
+  if (now < nextAt) {
+    return { ok: false, error: 'Weekly Talent Show is on cooldown until next week.' };
+  }
+
+  const conn = dog.connection ?? 0;
+  const statScore = (dog.stats.charm + dog.stats.wit + dog.stats.attitude) / 3;
+  const performance = Math.round(
+    tricks.length * 16 + conn * 0.4 + statScore * 0.5 + (clampRng(rng) * 10 - 3)
+  );
+  const { placement, multiplier, votes } = getPlacementForPerformance(performance);
+
+  const basePrize = 220 + tricks.length * 90;
+  const coins = Math.round(basePrize * multiplier);
+  const ribbonAwarded: 'popularity' | null =
+    placement === '1st' || placement === '2nd' || placement === '3rd' ? 'popularity' : null;
+
+  const contest: ContestResult = {
+    placement,
+    score: performance,
+    votes,
+    maxVotes: 100,
+    ribbonAwarded,
+  };
+
+  if (ribbonAwarded) {
+    dog.ribbons.popularity += 1;
+    state.stats.contestsWon += 1;
+  }
+
+  state.coins += coins;
+  state.stats.totalEarned += coins;
+  state.weeklyTalentShow = {
+    nextAt: now + WEEKLY_TALENT_SHOW_INTERVAL_MS,
+    lastEntryAt: now,
+    lastPlacement: placement,
+    lastDogName: dog.name,
+    lastCoins: coins,
+    lastTrickCount: tricks.length,
+  };
+
+  const talentDef: DispatchDef = {
+    id: 'popularity-contest',
+    name: 'Weekly Talent Show',
+    kind: 'contest',
+    icon: '🌟',
+    durationSec: 0,
+    basePayout: basePrize,
+    primaryStat: 'charm',
+    secondaryStat: 'wit',
+    recommendedVaccinated: false,
+    description: 'Grand weekly stage showcasing tricks & owner bond!',
+  };
+
+  const photoOffers = generatePhotoOffers(dog, talentDef, coins, now, contest).map(
+    (photo, idx) => ({
+      ...photo,
+      id: `talent-photo-${dog.id}-${now}-${idx}`,
+      dispatchName: 'Weekly Talent Show',
+      caption:
+        idx === 0
+          ? 'Stage Bow Smile'
+          : idx === 1
+            ? 'Signature Trick Flash'
+            : 'Weekly Champion Spotlight',
+    })
+  );
+
+  return {
+    ok: true,
+    reward: {
+      dispatchId: 'weekly-talent-show',
+      dispatchName: 'Weekly Talent Show',
+      kind: 'contest',
+      dogId: dog.id,
+      dogName: dog.name,
+      coins,
+      doubled: false,
+      contest,
+      photoOffers,
+    },
+  };
+}
+

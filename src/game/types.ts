@@ -59,6 +59,37 @@ export interface GalleryPhoto {
   placement?: Placement;
 }
 
+export type TrickId = 'sit' | 'shake' | 'roll_over' | 'spin' | 'moonwalk';
+export type InteractAction = 'throw_ball' | 'give_treat' | 'pet' | 'walk_park';
+
+export interface InteractActionDef {
+  id: InteractAction;
+  label: string;
+  icon: string;
+  cost: number;
+  connectionGain: number;
+  cooldownSec: number;
+  description: string;
+}
+
+export interface TrickDef {
+  id: TrickId;
+  name: string;
+  icon: string;
+  minConnection: number;
+  cost: number;
+  description: string;
+}
+
+export interface WeeklyTalentShowState {
+  nextAt: number;
+  lastEntryAt?: number;
+  lastPlacement?: Placement;
+  lastDogName?: string;
+  lastCoins?: number;
+  lastTrickCount?: number;
+}
+
 export interface Dog {
   id: string;
   name: string;
@@ -73,6 +104,9 @@ export interface Dog {
   nutritionBoost: number;
   fedCount?: number;
   petCount?: number;
+  connection?: number;
+  tricks?: TrickId[];
+  interactCooldowns?: Partial<Record<InteractAction, number>>;
   rarity: Rarity;
   status: DogStatus;
   readyAt?: number;
@@ -182,4 +216,5 @@ export interface SaveState {
   starterChosen: boolean;
   onboardingDone: boolean;
   muted: boolean;
+  weeklyTalentShow?: WeeklyTalentShowState;
 }

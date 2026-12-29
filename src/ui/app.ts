@@ -3,10 +3,12 @@ import { soundFx } from '../game/audio';
 import {
   DISPATCHES,
   FOODS,
+  INTERACT_ACTIONS,
   KENNEL_TIERS,
   KENNEL_UPGRADE_COSTS,
   RESCUE_ADOPT_COST,
   STARTER_DOGS,
+  TRICKS,
   VACCINES,
 } from '../game/data';
 import {
@@ -17,9 +19,13 @@ import {
   chooseStarterDog,
   collectDispatch,
   completeBreeding,
+  enterWeeklyTalentShow,
+  getInteractCooldownRemainingMs,
   getJobMatchRating,
   getPuppyCareStatus,
   getSellWarning,
+  interactWithDog,
+  learnTrick,
   petDog,
   resolvePuppy,
   sellDog,
@@ -44,15 +50,18 @@ import type {
   Dog,
   DogGenes,
   GalleryPhoto,
+  InteractAction,
   Placement,
   Rarity,
   SaveState,
   Sex,
   StatKey,
+  TrickId,
 } from '../game/types';
 import { renderDogSvg } from './dogSvg';
+import { renderOwnerSvg } from './ownerSvg';
 
-type TabId = 'kennel' | 'breed' | 'jobs' | 'shop';
+type TabId = 'kennel' | 'play' | 'breed' | 'jobs' | 'shop';
 
 type ModalState =
   | { type: 'none' }
@@ -183,6 +192,9 @@ export function mountApp(root: HTMLElement): () => void {
   let modal: ModalState = { type: 'none' };
   let selectedMaleId: string | null = null;
   let selectedFemaleId: string | null = null;
+  let selectedPlayDogId: string | null = null;
+  let playSceneAnim: string | null = null;
+  let playSceneTimer: number | null = null;
   let starterSex: Sex = 'male';
   let selectedStarterId: string =
     STARTER_DOGS.find((d) => d.sex === 'male')?.id ?? STARTER_DOGS[0].id;
@@ -389,6 +401,7 @@ export function mountApp(root: HTMLElement): () => void {
 
     const tabs: Array<{ id: TabId; icon: string; label: string; badge?: number; pulse?: boolean }> = [
       { id: 'kennel', icon: '🏡', label: 'Kennel' },
+      { id: 'play', icon: '🎾', label: 'Play' },
       {
         id: 'breed',
         icon: '💕',
@@ -926,24 +939,267 @@ export function mountApp(root: HTMLElement): () => void {
     `;
   }
 
+  function formatLongDuration(ms: number): string {
+    const totalSec = Math.max(0, Math.ceil(ms / 1000));
+    const days = Math.floor(totalSec / 86400);
+    const hours = Math.floor((totalSec % 86400) / 3600);
+    if (days > 0) return `${days}d ${hours}h`;
+    const mins = Math.floor((totalSec % 3600) / 60);
+    if (hours > 0) return `${hours}h ${mins}m`;
+    const secs = totalSec % 60;
+    return mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+  }
+
+  function renderPlayTab(): string {
+    const now = Date.now();
+    if (state.dogs.length === 0) {
+      return `<section class="section-header"><h1 class="section-title">🎾 Playroom</h1></section>`;
+    }
+
+    if (!selectedPlayDogId || !state.dogs.some((d) => d.id === selectedPlayDogId)) {
+      selectedPlayDogId = state.dogs[0].id;
+    }
+    const dog = state.dogs.find((d) => d.id === selectedPlayDogId) ?? state.dogs[0];
+    const conn = dog.connection ?? 0;
+    const learned = dog.tricks ?? [];
+    const isParkWalk = playSceneAnim === 'walk_park';
+
+    const dogPills = state.dogs
+      .map(
+        (d) => `
+          <button
+            type="button"
+            class="play-dog-pill ${d.id === dog.id ? 'is-active' : ''}"
+            data-action="play-select"
+            data-dog-id="${escapeHtml(d.id)}"
+          >
+            ${escapeHtml(d.name)} <span class="${d.sex === 'male' ? 'sex-male' : 'sex-female'}">${d.sex === 'male' ? '♂' : '♀'}</span>
+            <small>♥ ${d.connection ?? 0}</small>
+          </button>
+        `
+      )
+      .join('');
+
+    const stageClass = isParkWalk
+      ? 'scene-park is-walking'
+      : playSceneAnim === 'throw_ball'
+        ? 'scene-playroom is-ball'
+        : playSceneAnim === 'give_treat'
+          ? 'scene-playroom is-treat'
+          : playSceneAnim === 'pet'
+            ? 'scene-playroom is-pet'
+            : playSceneAnim?.startsWith('trick_')
+              ? `scene-playroom is-${playSceneAnim}`
+              : 'scene-playroom';
+
+    const sceneLabel = isParkWalk
+      ? `Walking to the sunny park with ${dog.name}!`
+      : playSceneAnim === 'throw_ball'
+        ? `${dog.name} chased the bouncing ball!`
+        : playSceneAnim === 'give_treat'
+          ? `Yum! ${dog.name} loved that crunchy treat!`
+          : playSceneAnim === 'pet'
+            ? `Happy tail wags & sweet head pats!`
+            : playSceneAnim?.startsWith('trick_')
+              ? `${dog.name} is showing off a trick! ✨`
+              : `Spending 1-on-1 time with ${dog.name}`;
+
+    const sceneFx = isParkWalk
+      ? `<div class="park-sun" aria-hidden="true">☀️</div>
+         <div class="park-cloud c1" aria-hidden="true">☁️</div>
+         <div class="park-cloud c2" aria-hidden="true">☁️</div>
+         <div class="park-tree t1" aria-hidden="true">🌳</div>
+         <div class="park-tree t2" aria-hidden="true">🌲</div>
+         <div class="park-path" aria-hidden="true"></div>
+         <span class="scene-float sf1" aria-hidden="true">🌸</span>
+         <span class="scene-float sf3" aria-hidden="true">🍃</span>`
+      : playSceneAnim === 'throw_ball'
+        ? `<span class="flying-ball" aria-hidden="true">🎾</span>
+           <span class="scene-float sf2" aria-hidden="true">✨</span>`
+        : playSceneAnim === 'give_treat'
+          ? `<span class="flying-treat" aria-hidden="true">🦴</span>
+             <span class="scene-float sf1" aria-hidden="true">💖</span>`
+          : playSceneAnim === 'pet'
+            ? `<span class="pet-hand-fx" aria-hidden="true">🤚</span>
+               <span class="scene-float sf1" aria-hidden="true">💖</span>
+               <span class="scene-float sf2" aria-hidden="true">💕</span>`
+            : `<span class="scene-float sf1" aria-hidden="true">✨</span>
+               <span class="scene-float sf2" aria-hidden="true">💛</span>`;
+
+    const actionButtons = INTERACT_ACTIONS.map((act) => {
+      const remain = getInteractCooldownRemainingMs(dog, act.id, now);
+      const canAfford = state.coins >= act.cost;
+      const disabled = remain > 0 || !canAfford;
+      return `
+        <button
+          type="button"
+          class="interact-card ${remain > 0 ? 'is-cooldown' : ''}"
+          data-action="play-interact"
+          data-dog-id="${escapeHtml(dog.id)}"
+          data-interact-id="${act.id}"
+          ${disabled ? 'disabled' : ''}
+        >
+          <span class="interact-icon" aria-hidden="true">${act.icon}</span>
+          <strong class="interact-label">${escapeHtml(act.label)}</strong>
+          <span class="interact-meta">
+            +<strong>${act.connectionGain}</strong> ♥ · ${act.cost === 0 ? 'Free' : `🪙 ${act.cost}`}
+          </span>
+          <span class="interact-cd" data-interact-cd="${act.id}" data-dog-id="${escapeHtml(dog.id)}" data-ends-at="${dog.interactCooldowns?.[act.id] ?? 0}">
+            ${remain > 0 ? `Rest ${formatLongDuration(remain)}` : `Ready (${Math.round(act.cooldownSec / 60)}m cd)`}
+          </span>
+        </button>
+      `;
+    }).join('');
+
+    const trickCards = TRICKS.map((trick) => {
+      const hasTrick = learned.includes(trick.id);
+      const unlocked = conn >= trick.minConnection;
+      const canBuy = unlocked && !hasTrick && state.coins >= trick.cost;
+      return `
+        <div class="trick-card ${hasTrick ? 'is-learned' : !unlocked ? 'is-locked' : ''}">
+          <div class="trick-head">
+            <span class="trick-icon" aria-hidden="true">${trick.icon}</span>
+            <div style="min-width:0;flex:1;">
+              <strong>${escapeHtml(trick.name)}</strong>
+              <p>${escapeHtml(trick.description)}</p>
+            </div>
+          </div>
+          <div class="trick-foot">
+            <span class="badge ${unlocked || hasTrick ? 'badge-soft-rec' : 'badge-gen'}">
+              ${hasTrick ? 'Learned ✓' : `♥ ${trick.minConnection} Connection`}
+            </span>
+            ${
+              hasTrick
+                ? `<button type="button" class="btn btn-sm btn-secondary" data-action="play-demo-trick" data-trick-id="${trick.id}">▶ Demo</button>`
+                : `<button type="button" class="btn btn-sm btn-primary" data-action="play-learn-trick" data-dog-id="${escapeHtml(dog.id)}" data-trick-id="${trick.id}" ${canBuy ? '' : 'disabled'}>Learn 🪙 ${trick.cost}</button>`
+            }
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <section aria-label="Interactive Playroom">
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">🎾 Interactive Playroom</h1>
+            <p class="section-subtitle">Bond 1-on-1 with your dog, walk to the park with your owner avatar, and teach tricks for the Weekly Talent Show!</p>
+          </div>
+          <span class="badge rarity-epic">Tricks: ${learned.length}/${TRICKS.length}</span>
+        </div>
+
+        <div class="play-dog-switcher" role="tablist" aria-label="Choose 1 dog to interact with">
+          ${dogPills}
+        </div>
+
+        <div class="playroom-stage-card">
+          <div class="play-stage playroom-stage ${stageClass}">
+            ${sceneFx}
+            <div class="owner-dog-duo ${isParkWalk ? 'is-strolling' : ''}">
+              <div class="owner-actor">
+                ${renderOwnerSvg({ size: isParkWalk ? 78 : 70 })}
+              </div>
+              <svg class="leash-svg" viewBox="0 0 80 44" width="64" height="36" aria-hidden="true">
+                <path d="M 4 8 Q 40 40 76 24" fill="none" stroke="#c8553d" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="${isParkWalk ? 'none' : 'none'}" />
+              </svg>
+              <div class="duo-dog-actor ${playSceneAnim ? `anim-${playSceneAnim}` : ''}">
+                ${renderDogSvg(dog, { size: isParkWalk ? 88 : 96, showBadge: true })}
+              </div>
+            </div>
+            <span class="happy-badge">${escapeHtml(sceneLabel)}</span>
+          </div>
+
+          <div class="connection-panel">
+            <div class="status-row">
+              <strong>♥ Connection with ${escapeHtml(dog.name)}</strong>
+              <strong>${conn} / 100</strong>
+            </div>
+            <div class="connection-track">
+              <div class="connection-fill" style="width:${conn}%"></div>
+              <span class="conn-tick" style="left:20%" title="Sit & Smile"></span>
+              <span class="conn-tick" style="left:40%" title="Paw Shake"></span>
+              <span class="conn-tick" style="left:60%" title="Roll Over"></span>
+              <span class="conn-tick" style="left:80%" title="Happy Spin"></span>
+              <span class="conn-tick" style="left:95%" title="Moonwalk"></span>
+            </div>
+            <p class="section-subtitle" style="margin:4px 0 0;">Bonding has lengthy cooldowns — raise Connection slowly to unlock impressive tricks!</p>
+          </div>
+
+          <div class="interact-grid">
+            ${actionButtons}
+          </div>
+        </div>
+
+        <div style="margin-top:18px;">
+          <h2 class="subsection-title">✨ Teach New Tricks</h2>
+          <div class="tricks-grid">
+            ${trickCards}
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
   function renderJobsTab(): string {
     const now = Date.now();
     const idleAdults = state.dogs.filter((d) => d.stage === 'adult' && d.status === 'idle');
+    const talentEligible = idleAdults.filter((d) => (d.tricks?.length ?? 0) > 0);
     const jobs = DISPATCHES.filter((d) => d.kind === 'job');
     const contests = DISPATCHES.filter((d) => d.kind === 'contest');
+    const weeklyNext = state.weeklyTalentShow?.nextAt ?? 0;
+    const weeklyRemain = Math.max(0, weeklyNext - now);
+    const weeklyOpen = weeklyRemain === 0;
+    const lastWeekly = state.weeklyTalentShow;
 
     return `
       <section aria-label="Jobs and Shows">
         <div class="section-header">
           <div>
             <h1 class="section-title">🏆 Jobs &amp; Shows</h1>
-            <p class="section-subtitle">Earn coins on working shifts and win podium ribbons in town contests.</p>
+            <p class="section-subtitle">Playful outings earn coins &amp; podium ribbons. Dogs rest 10× afterward with happy naps!</p>
           </div>
           <span class="badge badge-soft-rec">${idleAdults.length} idle adult${idleAdults.length === 1 ? '' : 's'}</span>
         </div>
 
+        <div class="weekly-talent-card">
+          <div class="weekly-head">
+            <div>
+              <span class="badge rarity-legendary">🌟 Weekly Grand Event</span>
+              <h2 class="weekly-title">Weekly Talent Show</h2>
+              <p class="section-subtitle">Hosted once every 7 days! Enter an adult dog who knows at least 1 trick from the Playroom for huge prizes &amp; ribbons.</p>
+            </div>
+            <div class="weekly-timer-pill">
+              ${weeklyOpen ? '<strong>OPEN NOW!</strong>' : `<span>Next show:</span><strong>${formatLongDuration(weeklyRemain)}</strong>`}
+            </div>
+          </div>
+          ${
+            lastWeekly?.lastDogName
+              ? `<p class="weekly-last">Last Champion: <strong>${escapeHtml(lastWeekly.lastDogName)}</strong> (${lastWeekly.lastPlacement === 'finalist' ? 'Finalist' : `${lastWeekly.lastPlacement} Place`} · 🪙 ${lastWeekly.lastCoins ?? 0} · ${lastWeekly.lastTrickCount ?? 0} trick${lastWeekly.lastTrickCount === 1 ? '' : 's'})</p>`
+              : ''
+          }
+          <div class="dispatch-selector-row">
+            ${
+              !weeklyOpen
+                ? `<button type="button" class="btn btn-sm btn-secondary" disabled>Come back in ${formatLongDuration(weeklyRemain)}</button>`
+                : talentEligible.length > 0
+                  ? `<div style="display:flex;gap:8px;flex-wrap:wrap;">
+                      <select class="select-input" data-weekly-select aria-label="Select dog for Weekly Talent Show" style="flex:1;min-width:180px;">
+                        ${talentEligible
+                          .map(
+                            (d) =>
+                              `<option value="${escapeHtml(d.id)}">${escapeHtml(d.name)} (${d.tricks?.length ?? 0} tricks · ♥ ${d.connection ?? 0})</option>`
+                          )
+                          .join('')}
+                      </select>
+                      <button type="button" class="btn btn-amber" data-action="enter-weekly-show">🌟 Enter Talent Show</button>
+                    </div>`
+                  : `<button type="button" class="btn btn-sm btn-primary" data-action="tab" data-tab="play">🎾 Teach a Trick in Playroom First</button>`
+            }
+          </div>
+        </div>
+
         <div style="margin-top:14px;">
-          <h2 class="subsection-title">🦺 Working Dog Rentals</h2>
+          <h2 class="subsection-title">🦺 Working Dog Rentals (Happy Playtime!)</h2>
           <div class="dispatch-grid">
             ${jobs.map((def) => renderDispatchCard(def, idleAdults, now)).join('')}
           </div>
@@ -1674,11 +1930,13 @@ export function mountApp(root: HTMLElement): () => void {
     const content =
       activeTab === 'kennel'
         ? renderKennelTab()
-        : activeTab === 'breed'
-          ? renderBreedTab()
-          : activeTab === 'jobs'
-            ? renderJobsTab()
-            : renderShopTab();
+        : activeTab === 'play'
+          ? renderPlayTab()
+          : activeTab === 'breed'
+            ? renderBreedTab()
+            : activeTab === 'jobs'
+              ? renderJobsTab()
+              : renderShopTab();
 
     root.innerHTML = `
       <div class="app-shell">
@@ -1809,6 +2067,92 @@ export function mountApp(root: HTMLElement): () => void {
           showToast(res.message ?? 'Welcome to Pawline Kennel!', 'success');
         } else {
           showToast(res.error ?? 'Could not adopt starter dog.', 'error');
+        }
+        break;
+      }
+      case 'play-select': {
+        const dogId = target.dataset.dogId;
+        if (dogId) {
+          soundFx.playPop();
+          selectedPlayDogId = dogId;
+          playSceneAnim = null;
+          render();
+        }
+        break;
+      }
+      case 'play-interact': {
+        const dogId = target.dataset.dogId;
+        const actionId = target.dataset.interactId as InteractAction | undefined;
+        if (!dogId || !actionId) return;
+        const res = interactWithDog(state, dogId, actionId, Date.now());
+        if (res.ok) {
+          const tick = tickState(state, Date.now());
+          if (tick.maturedIds.includes(dogId)) soundFx.playFanfare();
+          else if (actionId === 'walk_park') soundFx.playFanfare();
+          else soundFx.playBark();
+          playSceneAnim = actionId;
+          if (playSceneTimer !== null) window.clearTimeout(playSceneTimer);
+          playSceneTimer = window.setTimeout(() => {
+            playSceneAnim = null;
+            if (activeTab === 'play' && modal.type === 'none') render();
+          }, actionId === 'walk_park' ? 4200 : 2800);
+          persist();
+          render();
+          triggerCoinPop();
+          showToast(res.message ?? 'Great bonding time!', 'success');
+        } else {
+          showToast(res.error ?? 'Could not interact right now.', 'error');
+        }
+        break;
+      }
+      case 'play-learn-trick': {
+        const dogId = target.dataset.dogId;
+        const trickId = target.dataset.trickId as TrickId | undefined;
+        if (!dogId || !trickId) return;
+        const res = learnTrick(state, dogId, trickId);
+        if (res.ok) {
+          soundFx.playRibbon();
+          playSceneAnim = `trick_${trickId}`;
+          if (playSceneTimer !== null) window.clearTimeout(playSceneTimer);
+          playSceneTimer = window.setTimeout(() => {
+            playSceneAnim = null;
+            if (activeTab === 'play' && modal.type === 'none') render();
+          }, 2600);
+          persist();
+          render();
+          triggerCoinPop();
+          showToast(res.message ?? 'New trick learned!', 'success');
+        } else {
+          showToast(res.error ?? 'Could not learn trick.', 'error');
+        }
+        break;
+      }
+      case 'play-demo-trick': {
+        const trickId = target.dataset.trickId as TrickId | undefined;
+        if (!trickId) return;
+        soundFx.playPop();
+        playSceneAnim = `trick_${trickId}`;
+        if (playSceneTimer !== null) window.clearTimeout(playSceneTimer);
+        playSceneTimer = window.setTimeout(() => {
+          playSceneAnim = null;
+          if (activeTab === 'play' && modal.type === 'none') render();
+        }, 2400);
+        render();
+        break;
+      }
+      case 'enter-weekly-show': {
+        const selectEl = root.querySelector<HTMLSelectElement>('[data-weekly-select]');
+        const dogId = selectEl?.value;
+        if (!dogId) return;
+        const res = enterWeeklyTalentShow(state, dogId, Date.now());
+        if (res.ok && res.reward) {
+          soundFx.playFanfare();
+          persist();
+          modal = { type: 'reward', reward: res.reward };
+          render();
+          triggerCoinPop();
+        } else {
+          showToast(res.error ?? 'Could not enter Weekly Talent Show.', 'error');
         }
         break;
       }

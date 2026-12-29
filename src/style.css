@@ -2354,5 +2354,420 @@ p {
   white-space: nowrap;
 }
 
+/* Interactive Playroom & Owner Avatar Park Walk */
+.play-dog-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.play-dog-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 2px solid var(--border);
+  background: var(--card);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.play-dog-pill small {
+  color: #c24b78;
+  font-weight: 800;
+}
+
+.play-dog-pill.is-active {
+  border-color: var(--sage);
+  background: #edf7ee;
+  box-shadow: 0 0 0 2px rgba(94, 139, 100, 0.2);
+}
+
+.playroom-stage-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 4px 14px rgba(58, 38, 26, 0.06);
+}
+
+.playroom-stage {
+  height: 196px;
+}
+
+.scene-playroom {
+  background: linear-gradient(180deg, #fff6e6 0%, #fffaf0 66%, #ebd2b2 66%, #dfc099 100%);
+}
+
+.scene-park {
+  background: linear-gradient(180deg, #bde4ff 0%, #e6f6ff 56%, #8ecf7b 56%, #74b862 100%);
+}
+
+.park-sun {
+  position: absolute;
+  top: 12px;
+  right: 18px;
+  font-size: 2rem;
+}
+
+.park-cloud {
+  position: absolute;
+  font-size: 1.6rem;
+  opacity: 0.9;
+  animation: cloud-drift 10s linear infinite;
+}
+
+.park-cloud.c1 { top: 18px; left: 12%; }
+.park-cloud.c2 { top: 30px; left: 52%; animation-delay: -5s; }
+
+@keyframes cloud-drift {
+  0% { transform: translateX(-12px); }
+  50% { transform: translateX(18px); }
+  100% { transform: translateX(-12px); }
+}
+
+.park-tree {
+  position: absolute;
+  bottom: 44px;
+  font-size: 2.3rem;
+  z-index: 1;
+}
+
+.park-tree.t1 { left: 8%; }
+.park-tree.t2 { right: 8%; }
+
+.park-path {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  height: 36px;
+  background: linear-gradient(90deg, #e9cfa3, #f3ddb8, #e9cfa3);
+  border-top: 2px dashed rgba(154, 118, 69, 0.35);
+}
+
+.owner-dog-duo {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  gap: 0;
+}
+
+.owner-dog-duo.is-strolling {
+  animation: duo-park-walk 3.8s ease-in-out infinite;
+}
+
+.owner-dog-duo.is-strolling .owner-actor {
+  animation: walk-bob 0.65s ease-in-out infinite;
+}
+
+.owner-dog-duo.is-strolling .duo-dog-actor {
+  animation: walk-bob 0.65s ease-in-out infinite 0.18s;
+}
+
+.leash-svg {
+  margin: 0 -18px 26px -14px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes duo-park-walk {
+  0% { transform: translateX(-54px); }
+  50% { transform: translateX(54px); }
+  100% { transform: translateX(-54px); }
+}
+
+@keyframes walk-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+.flying-ball {
+  position: absolute;
+  font-size: 1.7rem;
+  z-index: 3;
+  animation: ball-arc 1.2s ease-in-out infinite;
+}
+
+@keyframes ball-arc {
+  0% { transform: translate(-80px, 24px) rotate(0deg); }
+  50% { transform: translate(6px, -44px) rotate(180deg); }
+  100% { transform: translate(84px, 24px) rotate(360deg); }
+}
+
+.flying-treat {
+  position: absolute;
+  font-size: 1.6rem;
+  z-index: 3;
+  animation: treat-toss 1.1s ease-in-out infinite;
+}
+
+@keyframes treat-toss {
+  0% { transform: translate(-48px, -10px) rotate(-18deg); }
+  60% { transform: translate(18px, -26px) rotate(14deg); }
+  100% { transform: translate(38px, 6px) rotate(0deg) scale(0.9); }
+}
+
+.pet-hand-fx {
+  position: absolute;
+  top: 46px;
+  right: 32%;
+  font-size: 1.8rem;
+  z-index: 3;
+  animation: pet-pat 0.8s ease-in-out infinite;
+}
+
+@keyframes pet-pat {
+  0%, 100% { transform: translateY(0) rotate(-10deg); }
+  50% { transform: translateY(8px) rotate(10deg); }
+}
+
+/* Trick demo animations */
+.duo-dog-actor.anim-throw_ball,
+.duo-dog-actor.anim-give_treat,
+.duo-dog-actor.anim-pet {
+  animation: happy-play-bounce 0.65s ease-in-out infinite;
+}
+
+.duo-dog-actor.anim-trick_spin {
+  animation: trick-spin 0.9s ease-in-out infinite;
+}
+
+.duo-dog-actor.anim-trick_roll_over {
+  animation: trick-roll 1.1s ease-in-out infinite;
+}
+
+.duo-dog-actor.anim-trick_moonwalk {
+  animation: trick-moonwalk 1.8s ease-in-out infinite;
+}
+
+.duo-dog-actor.anim-trick_sit,
+.duo-dog-actor.anim-trick_shake {
+  animation: happy-play-bounce 0.9s ease-in-out infinite;
+}
+
+@keyframes trick-spin {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.08); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+@keyframes trick-roll {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-14px) rotate(-360deg); }
+}
+
+@keyframes trick-moonwalk {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-32px); }
+}
+
+/* Connection Meter */
+.connection-panel {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.connection-track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: #f0dfd6;
+  margin-top: 6px;
+  overflow: hidden;
+}
+
+.connection-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e07aa0, #c85284);
+  transition: width 0.3s ease;
+}
+
+.conn-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.interact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.interact-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 12px 8px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: #fffdf9;
+  color: var(--ink);
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.interact-card:hover:not(:disabled) {
+  border-color: var(--amber);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(58, 38, 26, 0.08);
+}
+
+.interact-card:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+.interact-icon {
+  font-size: 1.65rem;
+}
+
+.interact-label {
+  font-size: 0.9rem;
+}
+
+.interact-meta {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.interact-cd {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--sage);
+}
+
+.interact-card.is-cooldown .interact-cd {
+  color: #8a5a1e;
+}
+
+/* Tricks Shelf */
+.tricks-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.trick-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.trick-card.is-learned {
+  background: #f4faf4;
+  border-color: #b7dec0;
+}
+
+.trick-card.is-locked {
+  opacity: 0.78;
+}
+
+.trick-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.trick-icon {
+  font-size: 1.5rem;
+}
+
+.trick-head p {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.trick-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Weekly Talent Show Banner */
+.weekly-talent-card {
+  background: linear-gradient(135deg, #fff6dc 0%, #ffeef6 100%);
+  border: 2px solid #e6c072;
+  border-radius: 18px;
+  padding: 16px;
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 5px 16px rgba(230, 162, 60, 0.16);
+}
+
+.weekly-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.weekly-title {
+  margin: 6px 0 2px;
+  font-size: 1.25rem;
+  color: var(--ink);
+}
+
+.weekly-timer-pill {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1.5px solid #e6c072;
+  border-radius: 12px;
+  padding: 8px 12px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.76rem;
+  color: #7c5211;
+}
+
+.weekly-last {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+@media (min-width: 640px) {
+  .interact-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .tricks-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 960px) {
+  .tricks-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+
 
 

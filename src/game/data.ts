@@ -4,9 +4,11 @@ import type {
   EarStyle,
   EyeColor,
   FoodItem,
+  InteractActionDef,
   Marking,
   StarterTemplate,
   TailStyle,
+  TrickDef,
   VaccineItem,
 } from './types';
 
@@ -421,4 +423,89 @@ export const STARTER_DOGS: StarterTemplate[] = [
     stats: { vigor: 24, charm: 22, attitude: 23, wit: 29 },
   },
 ];
+
+export const WEEKLY_TALENT_SHOW_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export const INTERACT_ACTIONS: InteractActionDef[] = [
+  {
+    id: 'pet',
+    label: 'Gentle Pet',
+    icon: '🤚',
+    cost: 0,
+    connectionGain: 4,
+    cooldownSec: 300,
+    description: 'Sweet head pats that build quiet trust. (5m cooldown)',
+  },
+  {
+    id: 'throw_ball',
+    label: 'Throw Ball',
+    icon: '🎾',
+    cost: 0,
+    connectionGain: 6,
+    cooldownSec: 600,
+    description: 'Playful fetch session for big wagging energy! (10m cooldown)',
+  },
+  {
+    id: 'give_treat',
+    label: 'Give Treat',
+    icon: '🦴',
+    cost: 20,
+    connectionGain: 9,
+    cooldownSec: 900,
+    description: 'Crunchy favorite snack for deep bonding. (15m cooldown)',
+  },
+  {
+    id: 'walk_park',
+    label: 'Park Walk',
+    icon: '🌳',
+    cost: 0,
+    connectionGain: 12,
+    cooldownSec: 1200,
+    description: 'Walk together to the sunny park on a cozy stroll! (20m cooldown)',
+  },
+];
+
+export const TRICKS: TrickDef[] = [
+  {
+    id: 'sit',
+    name: 'Sit & Smile',
+    icon: '🪑',
+    minConnection: 20,
+    cost: 40,
+    description: 'A polite golden smile that charms the judges.',
+  },
+  {
+    id: 'shake',
+    name: 'Paw Shake',
+    icon: '🤝',
+    minConnection: 40,
+    cost: 75,
+    description: 'Crisp gentleman/lady paw wave on cue.',
+  },
+  {
+    id: 'roll_over',
+    name: 'Roll Over',
+    icon: '🌀',
+    minConnection: 60,
+    cost: 120,
+    description: 'Joyful tumble that always draws happy gasps.',
+  },
+  {
+    id: 'spin',
+    name: 'Happy Spin',
+    icon: '💃',
+    minConnection: 80,
+    cost: 180,
+    description: 'Fast twirl burst bursting with star attitude.',
+  },
+  {
+    id: 'moonwalk',
+    name: 'Showstop Moonwalk',
+    icon: '✨',
+    minConnection: 95,
+    cost: 280,
+    description: 'Legendary weekly talent show finale move!',
+  },
+];
+
 
