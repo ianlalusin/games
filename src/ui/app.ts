@@ -252,7 +252,7 @@ export function mountApp(root: HTMLElement): () => void {
   function grantXp(amount: number): void {
     const res = addOwnerXp(state, amount);
     if (res.leveledUp) {
-      soundFx.playFanfare();
+      soundFx.playLevelUp();
       const unlocks =
         res.unlockedBreeds.length > 0
           ? ` Unlocked: ${res.unlockedBreeds.join(', ')}!`
@@ -2328,6 +2328,7 @@ export function mountApp(root: HTMLElement): () => void {
   render();
 
   const onClick = async (event: MouseEvent): Promise<void> => {
+    soundFx.unlock();
     const rawTarget = event.target as HTMLElement | null;
     if (rawTarget?.closest('.care-dog-actor, .duo-dog-actor, .dog-portrait')) {
       const icons = ['💖', '💕', '✨', '♥'];
@@ -2720,7 +2721,7 @@ export function mountApp(root: HTMLElement): () => void {
         if (!photo) return;
         const res = buyGalleryPhoto(state, dogId, photo);
         if (res.ok) {
-          soundFx.playPop();
+          soundFx.playShutter();
           grantXp(10);
           persist();
           render();
@@ -2858,6 +2859,7 @@ export function mountApp(root: HTMLElement): () => void {
           const tick = tickState(state, Date.now());
           const matured = tick.maturedIds.includes(dogId);
           if (res.gotSick) {
+            soundFx.playSad();
             showToast(res.message ?? 'Dog ate expired food and got sick!', 'error');
           } else if (vacDef && dog) {
             soundFx.playFanfare();
@@ -2878,7 +2880,7 @@ export function mountApp(root: HTMLElement): () => void {
             grantXp(20);
             showToast(`${res.message} They grew into an adult! 🎉`, 'success');
           } else {
-            soundFx.playPop();
+            soundFx.playMunch();
             grantXp(12);
             showToast(res.message ?? 'Used item!', 'success');
           }
@@ -2974,7 +2976,7 @@ export function mountApp(root: HTMLElement): () => void {
           const tick = tickState(state, Date.now());
           const matured = tick.maturedIds.includes(dogId);
           if (matured) soundFx.playFanfare();
-          else soundFx.playBark();
+          else soundFx.playPet();
           persist();
           modal = {
             type: 'care_anim',
@@ -3203,6 +3205,7 @@ export function mountApp(root: HTMLElement): () => void {
 
   const cleanup = (): void => {
     window.clearInterval(ticker);
+    soundFx.stopBgm();
     if (coinPopTimer !== null) window.clearTimeout(coinPopTimer);
     root.removeEventListener('click', onClick);
     root.removeEventListener('change', onChange);
