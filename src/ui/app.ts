@@ -18,7 +18,9 @@ import {
   collectDispatch,
   completeBreeding,
   getJobMatchRating,
+  getPuppyCareStatus,
   getSellWarning,
+  petDog,
   resolvePuppy,
   sellDog,
   speedUpTimer,
@@ -512,18 +514,34 @@ export function mountApp(root: HTMLElement): () => void {
 
     const totalMs = getDogTotalDurationMs(dog);
     const startedAt = readyAt - totalMs;
-    const label = dog.status === 'growing' ? '🌱 Growing up' : '😴 Resting';
-    const targetType = dog.status === 'growing' ? 'growth' : 'cooldown';
+    const isGrowing = dog.status === 'growing';
+    const care = isGrowing ? getPuppyCareStatus(dog) : null;
+    const label = isGrowing
+      ? isReady && !care?.allDone
+        ? '🌱 Needs care to grow'
+        : '🌱 Growing up'
+      : '😴 Resting';
+    const targetType = isGrowing ? 'growth' : 'cooldown';
+
+    const careChecklist =
+      isGrowing && care
+        ? `<div class="care-checklist" aria-label="Puppy growth requirements">
+             <span class="care-chip ${care.fed ? 'is-done' : ''}">${care.fed ? '✓' : '○'} 🥣 Fed</span>
+             <span class="care-chip ${care.vaccinated ? 'is-done' : ''}">${care.vaccinated ? '✓' : '○'} 🛡️ Vaccinated</span>
+             <span class="care-chip ${care.pet ? 'is-done' : ''}">${care.pet ? '✓' : '○'} 🤚 Pet</span>
+           </div>`
+        : '';
 
     return `
       <div class="status-box">
         <div class="status-row">
           <span>${label}</span>
-          <span data-timer-label="dog-${dog.id}" data-ends-at="${readyAt}">${formatDuration(remain)}</span>
+          ${isGrowing && isReady && !care?.allDone ? '<strong>Ready!</strong>' : `<span data-timer-label="dog-${dog.id}" data-ends-at="${readyAt}">${formatDuration(remain)}</span>`}
         </div>
         <div class="progress-track">
-          <div class="progress-fill is-amber" style="width:${Math.min(100, Math.max(0, ((now - startedAt) / Math.max(1000, readyAt - startedAt)) * 100)).toFixed(1)}%" data-progress-bar="dog-${dog.id}" data-started-at="${startedAt}" data-ends-at="${readyAt}"></div>
+          <div class="progress-fill ${isReady && (!isGrowing || care?.allDone) ? 'is-ready' : 'is-amber'}" style="width:${Math.min(100, Math.max(0, ((now - startedAt) / Math.max(1000, readyAt - startedAt)) * 100)).toFixed(1)}%" data-progress-bar="dog-${dog.id}" data-started-at="${startedAt}" data-ends-at="${readyAt}"></div>
         </div>
+        ${careChecklist}
         ${
           !isReady
             ? `<button type="button" class="btn btn-sm btn-secondary" data-action="speed-timer" data-target-type="${targetType}" data-target-id="${escapeHtml(dog.id)}" data-bonus-btn="speed_timer" ${speedCooldown > 0 ? 'disabled' : ''}>⚡ ${bonusButtonLabel('speed_timer', 'Instant Skip', now)}</button>`
@@ -588,6 +606,9 @@ export function mountApp(root: HTMLElement): () => void {
             ${renderStatBars(dog)}
             ${renderDogStatusBlock(dog, now)}
             <div class="dog-card-actions">
+              <button type="button" class="btn btn-sm btn-secondary" data-action="pet-dog" data-dog-id="${escapeHtml(dog.id)}">
+                🤚 Pet
+              </button>
               <button type="button" class="btn btn-sm btn-primary btn-block" data-action="open-dog" data-dog-id="${escapeHtml(dog.id)}">
                 Care &amp; Details
               </button>
@@ -2144,17 +2165,46 @@ export function mountApp(root: HTMLElement): () => void {
         }
         break;
       }
+      case 'pet-dog': {
+        const dogId = target.dataset.dogId;
+        if (!dogId) return;
+        const res = petDog(state, dogId);
+        if (res.ok) {
+          const tick = tickState(state, Date.now());
+          if (tick.maturedIds.includes(dogId)) {
+            soundFx.playFanfare();
+            persist();
+            render();
+            showToast('Your puppy grew into an adult! 🎉', 'success');
+          } else {
+            soundFx.playBark();
+            persist();
+            render();
+            showToast(res.message ?? 'Happy pup! ♥', 'success');
+          }
+        } else {
+          showToast(res.error ?? 'Could not pet dog.', 'error');
+        }
+        break;
+      }
       case 'modal-feed': {
         const dogId = target.dataset.dogId;
         const foodId = target.dataset.foodId;
         if (!dogId || !foodId) return;
         const res = applyFood(state, dogId, foodId);
         if (res.ok) {
-          soundFx.playPop();
+          const tick = tickState(state, Date.now());
+          if (tick.maturedIds.includes(dogId)) soundFx.playFanfare();
+          else soundFx.playPop();
           persist();
           render();
           triggerCoinPop();
-          showToast(res.message ?? 'Fed dog!', 'success');
+          showToast(
+            tick.maturedIds.includes(dogId)
+              ? `${res.message} They grew into an adult! 🎉`
+              : (res.message ?? 'Fed dog!'),
+            'success'
+          );
         } else {
           showToast(res.error ?? 'Could not feed dog.', 'error');
         }
@@ -2166,11 +2216,17 @@ export function mountApp(root: HTMLElement): () => void {
         if (!dogId || !vaccineId) return;
         const res = applyVaccine(state, dogId, vaccineId);
         if (res.ok) {
+          const tick = tickState(state, Date.now());
           soundFx.playFanfare();
           persist();
           render();
           triggerCoinPop();
-          showToast(res.message ?? 'Vaccine applied!', 'success');
+          showToast(
+            tick.maturedIds.includes(dogId)
+              ? `${res.message} They grew into an adult! 🎉`
+              : (res.message ?? 'Vaccine applied!'),
+            'success'
+          );
         } else {
           showToast(res.error ?? 'Could not apply vaccine.', 'error');
         }

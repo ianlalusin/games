@@ -2319,4 +2319,40 @@ p {
   }
 }
 
+/* Puppy Care Checklist (Fed + Vaccinated + Pet to Grow) */
+.care-checklist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.care-chip {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fff3df;
+  color: #8a5a1e;
+  border: 1px solid #ead1a7;
+}
+
+.care-chip.is-done {
+  background: #e6f4e8;
+  color: #2f6838;
+  border-color: #b7dec0;
+}
+
+.dog-card-actions {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.dog-card-actions > .btn:first-child {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+
 

@@ -326,6 +326,8 @@ export function breedDogs(
     stats,
     vaccines: [],
     nutritionBoost: Math.round((mom.nutritionBoost + dad.nutritionBoost) * 0.1),
+    fedCount: 0,
+    petCount: 0,
     rarity,
     status: 'growing',
     readyAt: now + growthDurationSec * 1000,

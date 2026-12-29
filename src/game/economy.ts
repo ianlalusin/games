@@ -120,6 +120,31 @@ export function chooseStarterDog(
   };
 }
 
+export function getPuppyCareStatus(dog: Dog): {
+  fed: boolean;
+  vaccinated: boolean;
+  pet: boolean;
+  allDone: boolean;
+} {
+  const fed = (dog.fedCount ?? 0) > 0;
+  const vaccinated = dog.vaccines.length > 0;
+  const pet = (dog.petCount ?? 0) > 0;
+  return { fed, vaccinated, pet, allDone: fed && vaccinated && pet };
+}
+
+export function petDog(state: SaveState, dogId: string): ActionResult {
+  const dog = state.dogs.find((d) => d.id === dogId);
+  if (!dog) {
+    return { ok: false, error: 'Dog not found.' };
+  }
+
+  dog.petCount = (dog.petCount ?? 0) + 1;
+  return {
+    ok: true,
+    message: `${dog.name} wagged happily! ♥`,
+  };
+}
+
 export function applyFood(state: SaveState, dogId: string, foodId: string): ActionResult {
   const dog = state.dogs.find((d) => d.id === dogId);
   if (!dog) {
@@ -143,6 +168,7 @@ export function applyFood(state: SaveState, dogId: string, foodId: string): Acti
     }
   }
   dog.nutritionBoost += food.nutritionGain;
+  dog.fedCount = (dog.fedCount ?? 0) + 1;
   dog.rarity = computeRarity(dog.stats, dog.vaccines.length);
 
   return { ok: true, message: `Fed ${dog.name} ${food.name}!` };
@@ -681,6 +707,7 @@ export function tickState(
     if (dog.readyAt === undefined || now < dog.readyAt) continue;
 
     if (dog.status === 'growing') {
+      if (!getPuppyCareStatus(dog).allDone) continue;
       dog.stage = 'adult';
       dog.status = 'idle';
       delete dog.readyAt;
@@ -743,8 +770,19 @@ export function speedUpTimer(
       return { ok: false, error: 'Growing puppy not found.' };
     }
     dog.readyAt = now;
-    tickState(state, now);
-    return { ok: true, message: `${dog.name} grew into an adult!` };
+    const res = tickState(state, now);
+    if (res.maturedIds.includes(dog.id)) {
+      return { ok: true, message: `${dog.name} grew into an adult!` };
+    }
+    const care = getPuppyCareStatus(dog);
+    const missing: string[] = [];
+    if (!care.fed) missing.push('Fed');
+    if (!care.vaccinated) missing.push('Vaccinated');
+    if (!care.pet) missing.push('Pet');
+    return {
+      ok: true,
+      message: `${dog.name}'s timer is ready! Finish care: ${missing.join(', ')}.`,
+    };
   }
 
   if (targetType === 'cooldown') {

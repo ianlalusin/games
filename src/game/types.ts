@@ -71,6 +71,8 @@ export interface Dog {
   stats: DogStats;
   vaccines: string[];
   nutritionBoost: number;
+  fedCount?: number;
+  petCount?: number;
   rarity: Rarity;
   status: DogStatus;
   readyAt?: number;

@@ -111,6 +111,14 @@ describe('applyFood', () => {
     expect(puppy.nutritionBoost).toBe(truffle.nutritionGain);
     expect(puppy.rarity).toBe('uncommon'); // 124 >= 110
 
+    expect(puppy.fedCount).toBe(1);
+    // Not vaccinated or petted yet, so does not mature even when timer expires
+    expect(tickState(state, 30_000).maturedIds).toEqual([]);
+    expect(puppy.stage).toBe('puppy');
+
+    // Complete vaccination and pet
+    puppy.vaccines.push('puppy-shield');
+    puppy.petCount = 1;
     const tick = tickState(state, 30_000);
     expect(tick.maturedIds).toEqual([puppy.id]);
     expect(puppy.stage).toBe('adult');
@@ -585,6 +593,8 @@ describe('tickState and speedUpTimer', () => {
       readyDispatchIds: [],
     });
 
+    puppy.fedCount = 1;
+    puppy.petCount = 1;
     const afterJump = tickState(state, 1_000_000);
     expect(afterJump.maturedIds).toEqual(['pup-tick']);
     expect(afterJump.cooldownDoneIds).toEqual([male.id]);
@@ -605,6 +615,9 @@ describe('tickState and speedUpTimer', () => {
       stage: 'puppy',
       status: 'growing',
       readyAt: 99_000,
+      vaccines: ['puppy-shield'],
+      fedCount: 1,
+      petCount: 1,
     });
     const cdDog = makeDog({
       id: 'cd-speed',
