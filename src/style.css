@@ -2768,6 +2768,111 @@ p {
   }
 }
 
+/* Inventory, Expiry, Vet Clinic & Accessory Closet */
+.badge-sick {
+  background: #fde8e8;
+  color: #a62626;
+  border: 1px solid #f4b7b7;
+}
+
+.inv-panel,
+.vet-panel {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 18px;
+  padding: 14px;
+  margin-top: 12px;
+  box-shadow: 0 3px 10px rgba(58, 38, 26, 0.05);
+}
+
+.vet-panel {
+  background: linear-gradient(180deg, #f3faf6 0%, #ffffff 100%);
+  border-color: #b7dec0;
+}
+
+.inv-list,
+.vet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.inv-row,
+.vet-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.inv-row.is-expired {
+  background: #fff1f1;
+  border-color: #f3b5b5;
+}
+
+.vet-row.is-sick {
+  background: #fff3f3;
+  border-color: #f2b4b4;
+}
+
+.inv-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 140px;
+}
+
+.inv-expiry,
+.vet-status {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--sage-dark);
+}
+
+.inv-expiry.is-expired {
+  color: #b42318;
+}
+
+.inv-actions,
+.vet-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.inv-select {
+  min-width: 110px;
+  width: auto;
+}
+
+.closet-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.closet-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.closet-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+
 
 
 

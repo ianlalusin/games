@@ -1,3 +1,4 @@
+import { ACCESSORIES } from '../game/data';
 import type {
   CoatColor,
   Dog,
@@ -685,6 +686,33 @@ function renderHead(dog: Dog, palette: CoatPalette, g: StageGeometry): string {
   ${earsFront}`;
 }
 
+function renderEquippedCollar(collarId: string | undefined, g: StageGeometry): string {
+  if (!collarId) return '';
+  const acc = ACCESSORIES.find((a) => a.id === collarId && a.slot === 'collar');
+  if (!acc) return '';
+  const y = formatNum(g.headCy + g.headRy - 3);
+  const bellY = formatNum(g.headCy + g.headRy + 8);
+  return `<g class="equipped-collar">
+    <path d="M 55 ${y} Q 80 ${bellY} 105 ${y}" fill="none" stroke="${OUTLINE}" stroke-width="11" stroke-linecap="round" />
+    <path d="M 55 ${y} Q 80 ${bellY} 105 ${y}" fill="none" stroke="${acc.color}" stroke-width="7" stroke-linecap="round" />
+    <circle cx="80" cy="${bellY}" r="5.5" fill="${acc.accent}" stroke="${OUTLINE}" stroke-width="1.8" />
+    <circle cx="78.5" cy="${formatNum(g.headCy + g.headRy + 6.5)}" r="1.4" fill="#ffffff" opacity="0.85" />
+  </g>`;
+}
+
+function renderEquippedRibbon(ribbonId: string | undefined, g: StageGeometry): string {
+  if (!ribbonId) return '';
+  const acc = ACCESSORIES.find((a) => a.id === ribbonId && a.slot === 'ribbon');
+  if (!acc) return '';
+  const rx = g.headCx + g.headRx * 0.56;
+  const ry = g.headCy - g.headRy * 0.72;
+  return `<g class="equipped-ribbon" transform="translate(${formatNum(rx)}, ${formatNum(ry)}) rotate(18)">
+    <path d="M -11 -6 Q -2 0 -11 6 Q -15 0 -11 -6 Z" fill="${acc.color}" stroke="${OUTLINE}" stroke-width="1.7" />
+    <path d="M 11 -6 Q 2 0 11 6 Q 15 0 11 -6 Z" fill="${acc.color}" stroke="${OUTLINE}" stroke-width="1.7" />
+    <circle cx="0" cy="0" r="3.6" fill="${acc.accent}" stroke="${OUTLINE}" stroke-width="1.6" />
+  </g>`;
+}
+
 export function renderDogSvg(dog: Dog, options: DogSvgOptions = {}): string {
   const size =
     typeof options.size === 'number' && Number.isFinite(options.size) && options.size > 0
@@ -707,8 +735,11 @@ export function renderDogSvg(dog: Dog, options: DogSvgOptions = {}): string {
     `<ellipse cx="80" cy="141" rx="37" ry="6.5" fill="${OUTLINE}" opacity="0.11" />`,
     renderTail(dog.genes.tailStyle, palette, g),
     renderBody(dog.stage, dog.genes.marking, palette, g),
-    renderCollarBadge(dog.rarity, g, showBadge),
+    dog.equippedCollar
+      ? renderEquippedCollar(dog.equippedCollar, g)
+      : renderCollarBadge(dog.rarity, g, showBadge),
     renderHead(dog, palette, g),
+    renderEquippedRibbon(dog.equippedRibbon, g),
   ]
     .filter(Boolean)
     .join('\n  ');

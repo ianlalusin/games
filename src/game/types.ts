@@ -90,6 +90,29 @@ export interface WeeklyTalentShowState {
   lastTrickCount?: number;
 }
 
+export type AccessorySlot = 'collar' | 'ribbon';
+
+export interface AccessoryDef {
+  id: string;
+  name: string;
+  slot: AccessorySlot;
+  icon: string;
+  cost: number;
+  color: string;
+  accent: string;
+  description: string;
+}
+
+export type InventoryItemKind = 'food' | 'vaccine';
+
+export interface InventoryItem {
+  id: string;
+  kind: InventoryItemKind;
+  itemId: string;
+  boughtAt: number;
+  expiresAt?: number;
+}
+
 export interface Dog {
   id: string;
   name: string;
@@ -107,6 +130,10 @@ export interface Dog {
   connection?: number;
   tricks?: TrickId[];
   interactCooldowns?: Partial<Record<InteractAction, number>>;
+  sick?: boolean;
+  sickReason?: string;
+  equippedCollar?: string;
+  equippedRibbon?: string;
   rarity: Rarity;
   status: DogStatus;
   readyAt?: number;
@@ -217,4 +244,6 @@ export interface SaveState {
   onboardingDone: boolean;
   muted: boolean;
   weeklyTalentShow?: WeeklyTalentShowState;
+  inventory?: InventoryItem[];
+  ownedAccessories?: string[];
 }

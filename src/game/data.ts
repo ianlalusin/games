@@ -1,4 +1,5 @@
 import type {
+  AccessoryDef,
   CoatColor,
   DispatchDef,
   EarStyle,
@@ -507,5 +508,84 @@ export const TRICKS: TrickDef[] = [
     description: 'Legendary weekly talent show finale move!',
   },
 ];
+
+export const VET_CHECKUP_COST = 30;
+export const VET_TREATMENT_COST = 60;
+
+export const FOOD_SHELF_LIFE_SEC: Record<string, number> = {
+  'classic-kibble': 1800, // 30m
+  'salmon-bites': 600,    // 10m
+  'alpine-stew': 900,     // 15m
+  'berry-shine': 720,     // 12m
+  'royal-truffle': 1200,  // 20m
+};
+
+export const VACCINE_SHELF_LIFE_SEC = 3600; // 60m
+
+export const ACCESSORIES: AccessoryDef[] = [
+  // Collars
+  {
+    id: 'collar-coral',
+    name: 'Coral Classic Collar',
+    slot: 'collar',
+    icon: '🔴',
+    cost: 45,
+    color: '#d9534f',
+    accent: '#f4c542',
+    description: 'Soft leather everyday collar with a bright brass bell.',
+  },
+  {
+    id: 'collar-sage',
+    name: 'Sage Park Collar',
+    slot: 'collar',
+    icon: '🟢',
+    cost: 75,
+    color: '#4e8a59',
+    accent: '#f5e6c8',
+    description: 'Outdoorsy woven collar built for sunny park walks.',
+  },
+  {
+    id: 'collar-royal',
+    name: 'Royal Gold Collar',
+    slot: 'collar',
+    icon: '🟡',
+    cost: 160,
+    color: '#3f3060',
+    accent: '#f6c945',
+    description: 'Velvet gala collar trimmed with a gleaming gold charm.',
+  },
+  // Ribbons
+  {
+    id: 'ribbon-pink',
+    name: 'Blush Satin Ribbon',
+    slot: 'ribbon',
+    icon: '🎀',
+    cost: 50,
+    color: '#e879a5',
+    accent: '#ffd3e4',
+    description: 'Sweet satin bow pinned gently behind the ear.',
+  },
+  {
+    id: 'ribbon-mint',
+    name: 'Mint Sparkle Ribbon',
+    slot: 'ribbon',
+    icon: '💚',
+    cost: 85,
+    color: '#4db89c',
+    accent: '#d8f8ee',
+    description: 'Fresh mint ribbon that catches the runway lights.',
+  },
+  {
+    id: 'ribbon-gold',
+    name: 'Starlight Gold Ribbon',
+    slot: 'ribbon',
+    icon: '🌟',
+    cost: 175,
+    color: '#e6a23c',
+    accent: '#fff1b8',
+    description: 'Champion-grade shimmer bow for true show stars.',
+  },
+];
+
 
 

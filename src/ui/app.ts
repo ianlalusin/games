@@ -1,7 +1,20 @@
 import { createAdAdapter } from '../game/ads';
 import { soundFx } from '../game/audio';
 import {
+  buyAccessory,
+  buyFoodToInventory,
+  buyVaccineToInventory,
+  discardInventoryItem,
+  equipAccessory,
+  isInventoryItemExpired,
+  useInventoryItem,
+  vetCheckup,
+  vetTreatDog,
+} from '../game/care';
+import {
+  ACCESSORIES,
   DISPATCHES,
+  FOOD_SHELF_LIFE_SEC,
   FOODS,
   INTERACT_ACTIONS,
   KENNEL_TIERS,
@@ -10,6 +23,8 @@ import {
   STARTER_DOGS,
   TRICKS,
   VACCINES,
+  VET_CHECKUP_COST,
+  VET_TREATMENT_COST,
 } from '../game/data';
 import {
   adoptDog,
@@ -603,6 +618,7 @@ export function mountApp(root: HTMLElement): () => void {
                   <span class="badge rarity-${dog.rarity}">${RARITY_LABEL[dog.rarity]}</span>
                   <span class="badge badge-stage-${dog.stage}">${dog.stage === 'puppy' ? 'Puppy' : 'Adult'}</span>
                   <span class="badge badge-gen">Gen ${dog.generation}</span>
+                  ${dog.sick ? `<span class="badge badge-sick">🤒 Sick</span>` : ''}
                 </div>
                 <div class="pip-row">
                   <div class="shield-pips" aria-label="${dog.vaccines.length} of 4 vaccines">
@@ -1227,15 +1243,89 @@ export function mountApp(root: HTMLElement): () => void {
       state.kennelCapacity - state.dogs.length - state.activeBreedings.length
     );
 
+    const inventory = state.inventory ?? [];
+    const ownedAcc = state.ownedAccessories ?? [];
+
+    const inventoryRows = inventory.length
+      ? inventory
+          .map((entry) => {
+            const expired = isInventoryItemExpired(entry, now);
+            const remainMs = Math.max(0, (entry.expiresAt ?? now) - now);
+            const def =
+              entry.kind === 'food'
+                ? FOODS.find((f) => f.id === entry.itemId)
+                : VACCINES.find((v) => v.id === entry.itemId);
+            if (!def) return '';
+            const defaultDog =
+              entry.kind === 'vaccine'
+                ? state.dogs.find((d) => !d.vaccines.includes(entry.itemId))?.id ??
+                  state.dogs[0]?.id ??
+                  ''
+                : state.dogs[0]?.id ?? '';
+            return `
+              <div class="inv-row ${expired ? 'is-expired' : ''}">
+                <div class="inv-info">
+                  <strong>${def.icon} ${escapeHtml(def.name)}</strong>
+                  <span class="inv-expiry ${expired ? 'is-expired' : ''}">
+                    ${expired ? '⚠️ EXPIRED — unsafe to eat!' : `Fresh · ${formatLongDuration(remainMs)} left`}
+                  </span>
+                </div>
+                <div class="inv-actions">
+                  <select class="select-input inv-select" data-inv-dog="${escapeHtml(entry.id)}" aria-label="Choose dog for ${escapeHtml(def.name)}">
+                    ${state.dogs
+                      .map((d) => {
+                        const already =
+                          entry.kind === 'vaccine' && d.vaccines.includes(entry.itemId);
+                        return `<option value="${escapeHtml(d.id)}" ${d.id === defaultDog ? 'selected' : ''}>${escapeHtml(d.name)}${already ? ' ✓' : ''}</option>`;
+                      })
+                      .join('')}
+                  </select>
+                  <button type="button" class="btn btn-sm ${expired && entry.kind === 'food' ? 'btn-coral' : 'btn-primary'}" data-action="use-inv" data-entry-id="${escapeHtml(entry.id)}" ${state.dogs.length === 0 || (expired && entry.kind === 'vaccine') ? 'disabled' : ''}>
+                    ${entry.kind === 'food' ? 'Feed' : 'Vaccinate'}
+                  </button>
+                  <button type="button" class="btn btn-sm btn-secondary" data-action="discard-inv" data-entry-id="${escapeHtml(entry.id)}" title="Discard item">
+                    🗑️
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join('')
+      : `<p class="section-subtitle" style="margin:4px 0 0;">Your bag is empty. Buy foods or vaccines below — they go into your inventory first!</p>`;
+
+    const vetRows = state.dogs
+      .map(
+        (d) => `
+          <div class="vet-row ${d.sick ? 'is-sick' : ''}">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+              ${renderDogSvg(d, { size: 46, showBadge: false })}
+              <div style="min-width:0;">
+                <strong>${escapeHtml(d.name)}</strong>
+                <span class="vet-status">${d.sick ? `🤒 Unwell: ${escapeHtml(d.sickReason ?? 'Upset tummy')}` : `💚 Healthy · 🛡️ ${d.vaccines.length}/4 vaccines`}</span>
+              </div>
+            </div>
+            <div class="vet-actions">
+              <button type="button" class="btn btn-sm btn-secondary" data-action="vet-checkup" data-dog-id="${escapeHtml(d.id)}" ${state.coins < VET_CHECKUP_COST ? 'disabled' : ''}>
+                Checkup 🪙 ${VET_CHECKUP_COST}
+              </button>
+              ${
+                d.sick
+                  ? `<button type="button" class="btn btn-sm btn-coral" data-action="vet-treat" data-dog-id="${escapeHtml(d.id)}" ${state.coins < VET_TREATMENT_COST ? 'disabled' : ''}>
+                      Cure 🪙 ${VET_TREATMENT_COST}
+                    </button>`
+                  : ''
+              }
+            </div>
+          </div>
+        `
+      )
+      .join('');
+
     const foodCards = FOODS.map((food) => {
-      let targetDog = shopFoodTarget.get(food.id) ?? state.dogs[0]?.id ?? '';
-      if (!state.dogs.some((d) => d.id === targetDog)) {
-        targetDog = state.dogs[0]?.id ?? '';
-        if (targetDog) shopFoodTarget.set(food.id, targetDog);
-      }
       const statChips = STAT_META.filter(({ key }) => (food.stats[key] ?? 0) > 0)
         .map(({ key, short }) => `+${food.stats[key]} ${short}`)
         .join(' · ');
+      const shelfMin = Math.round((FOOD_SHELF_LIFE_SEC[food.id] ?? 900) / 60);
 
       return `
         <article class="shop-card">
@@ -1243,65 +1333,51 @@ export function mountApp(root: HTMLElement): () => void {
             <div class="shop-icon" aria-hidden="true">${food.icon}</div>
             <div style="min-width:0;">
               <h3 style="font-size:0.95rem;">${escapeHtml(food.name)}</h3>
-              <span style="font-size:0.72rem;font-weight:700;color:var(--sage-dark);">${escapeHtml(statChips)} · +${food.nutritionGain} Nut.</span>
+              <span style="font-size:0.72rem;font-weight:700;color:var(--sage-dark);">${escapeHtml(statChips)} · Shelf: ${shelfMin}m</span>
             </div>
             <span class="shop-price">🪙 ${food.cost}</span>
           </div>
           <p class="shop-desc">${escapeHtml(food.description)}</p>
-          <div class="dog-picker-inline">
-            <select class="select-input" data-food-select="${escapeHtml(food.id)}" aria-label="Choose dog for ${escapeHtml(food.name)}">
-              ${state.dogs
-                .map(
-                  (d) =>
-                    `<option value="${escapeHtml(d.id)}" ${d.id === targetDog ? 'selected' : ''}>${escapeHtml(d.name)}</option>`
-                )
-                .join('')}
-            </select>
-            <button type="button" class="btn btn-sm btn-primary" data-action="buy-food" data-food-id="${escapeHtml(food.id)}" ${state.coins < food.cost || !targetDog ? 'disabled' : ''}>
-              Feed
-            </button>
-          </div>
+          <button type="button" class="btn btn-sm btn-primary btn-block" data-action="buy-food" data-food-id="${escapeHtml(food.id)}" ${state.coins < food.cost ? 'disabled' : ''}>
+            Buy to Inventory (🪙 ${food.cost})
+          </button>
         </article>
       `;
     }).join('');
 
-    const vaccineCards = VACCINES.map((vac) => {
-      let targetDog =
-        shopVaccineTarget.get(vac.id) ??
-        state.dogs.find((d) => !d.vaccines.includes(vac.id))?.id ??
-        state.dogs[0]?.id ??
-        '';
-      if (!state.dogs.some((d) => d.id === targetDog)) {
-        targetDog = state.dogs[0]?.id ?? '';
-        if (targetDog) shopVaccineTarget.set(vac.id, targetDog);
-      }
-      const chosen = state.dogs.find((d) => d.id === targetDog);
-      const alreadyHas = chosen ? chosen.vaccines.includes(vac.id) : false;
+    const vaccineCards = VACCINES.map((vac) => `
+      <article class="shop-card">
+        <div class="shop-card-head">
+          <div class="shop-icon" aria-hidden="true">${vac.icon}</div>
+          <div style="min-width:0;">
+            <h3 style="font-size:0.95rem;">${escapeHtml(vac.name)}</h3>
+            <span style="font-size:0.72rem;font-weight:700;color:var(--sky);">Tier ${vac.tier} · +${Math.round(vac.rarityLift * 100)}% Rare Lift</span>
+          </div>
+          <span class="shop-price">🪙 ${vac.cost}</span>
+        </div>
+        <p class="shop-desc">${escapeHtml(vac.description)}</p>
+        <button type="button" class="btn btn-sm btn-primary btn-block" data-action="buy-vaccine" data-vaccine-id="${escapeHtml(vac.id)}" ${state.coins < vac.cost ? 'disabled' : ''}>
+          Buy to Inventory (🪙 ${vac.cost})
+        </button>
+      </article>
+    `).join('');
 
+    const accessoryCards = ACCESSORIES.map((acc) => {
+      const owned = ownedAcc.includes(acc.id);
       return `
         <article class="shop-card">
           <div class="shop-card-head">
-            <div class="shop-icon" aria-hidden="true">${vac.icon}</div>
+            <div class="shop-icon" aria-hidden="true">${acc.icon}</div>
             <div style="min-width:0;">
-              <h3 style="font-size:0.95rem;">${escapeHtml(vac.name)}</h3>
-              <span style="font-size:0.72rem;font-weight:700;color:var(--sky);">Tier ${vac.tier} · +${Math.round(vac.rarityLift * 100)}% Rare Lift</span>
+              <h3 style="font-size:0.95rem;">${escapeHtml(acc.name)}</h3>
+              <span style="font-size:0.72rem;font-weight:700;color:var(--ink-muted);">${acc.slot === 'collar' ? 'Collar' : 'Ribbon'}</span>
             </div>
-            <span class="shop-price">🪙 ${vac.cost}</span>
+            <span class="shop-price">${owned ? 'Owned' : `🪙 ${acc.cost}`}</span>
           </div>
-          <p class="shop-desc">${escapeHtml(vac.description)}</p>
-          <div class="dog-picker-inline">
-            <select class="select-input" data-vaccine-select="${escapeHtml(vac.id)}" aria-label="Choose dog for ${escapeHtml(vac.name)}">
-              ${state.dogs
-                .map((d) => {
-                  const has = d.vaccines.includes(vac.id);
-                  return `<option value="${escapeHtml(d.id)}" ${d.id === targetDog ? 'selected' : ''}>${escapeHtml(d.name)}${has ? ' ✓' : ''}</option>`;
-                })
-                .join('')}
-            </select>
-            <button type="button" class="btn btn-sm btn-primary" data-action="buy-vaccine" data-vaccine-id="${escapeHtml(vac.id)}" ${state.coins < vac.cost || !targetDog || alreadyHas ? 'disabled' : ''}>
-              ${alreadyHas ? 'Done ✓' : 'Apply'}
-            </button>
-          </div>
+          <p class="shop-desc">${escapeHtml(acc.description)}</p>
+          <button type="button" class="btn btn-sm ${owned ? 'btn-secondary' : 'btn-amber'} btn-block" data-action="buy-accessory" data-accessory-id="${escapeHtml(acc.id)}" ${owned || state.coins < acc.cost ? 'disabled' : ''}>
+            ${owned ? 'Owned ✓ (Equip in Care)' : `Buy ${acc.slot === 'collar' ? 'Collar' : 'Ribbon'} (🪙 ${acc.cost})`}
+          </button>
         </article>
       `;
     }).join('');
@@ -1310,9 +1386,23 @@ export function mountApp(root: HTMLElement): () => void {
       <section aria-label="Shop">
         <div class="section-header">
           <div>
-            <h1 class="section-title">🛍️ Kennel Shop</h1>
-            <p class="section-subtitle">Treat your pack, boost rare bloodlines, expand your yard, or rescue a new pup.</p>
+            <h1 class="section-title">🛍️ Shop, Inventory &amp; Vet Clinic</h1>
+            <p class="section-subtitle">Bought foods &amp; vaccines go to your Inventory first — watch expiry dates so your pups don't get sick!</p>
           </div>
+          <span class="badge badge-gen">🎒 ${inventory.length} in bag</span>
+        </div>
+
+        <div class="inv-panel" id="owner-inventory-panel">
+          <div class="status-row" style="margin-bottom:8px;">
+            <h2 class="subsection-title" style="margin:0;">🎒 Owner Inventory (${inventory.length})</h2>
+            <span style="font-size:0.74rem;color:var(--ink-muted);">Expired food causes sickness!</span>
+          </div>
+          <div class="inv-list">${inventoryRows}</div>
+        </div>
+
+        <div class="vet-panel" id="vet-clinic-panel">
+          <h2 class="subsection-title" style="margin:0 0 8px;">🏥 Vet Clinic — Checkups, Vaccines &amp; Treatment</h2>
+          <div class="vet-list">${vetRows}</div>
         </div>
 
         <div class="shop-top-grid" style="margin-top:12px;">
@@ -1367,13 +1457,18 @@ export function mountApp(root: HTMLElement): () => void {
         </div>
 
         <div style="margin-top:16px;">
-          <h2 class="subsection-title">🥣 Selected Foods</h2>
+          <h2 class="subsection-title">🥣 Selected Foods (Goes to Inventory)</h2>
           <div class="shop-grid">${foodCards}</div>
         </div>
 
         <div style="margin-top:18px;">
-          <h2 class="subsection-title">🛡️ Vaccines</h2>
+          <h2 class="subsection-title">🛡️ Vaccines (Goes to Inventory)</h2>
           <div class="shop-grid">${vaccineCards}</div>
+        </div>
+
+        <div style="margin-top:18px;">
+          <h2 class="subsection-title">🎀 Collars &amp; Ribbons</h2>
+          <div class="shop-grid">${accessoryCards}</div>
         </div>
       </section>
     `;
@@ -1502,6 +1597,43 @@ export function mountApp(root: HTMLElement): () => void {
                   </div>
                 `;
               }).join('')}
+            </div>
+
+            ${
+              dog.sick
+                ? `<div class="sell-warning" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <span>🤒 Unwell: ${escapeHtml(dog.sickReason ?? 'Upset tummy')}. Needs vet care!</span>
+                    <button type="button" class="btn btn-sm btn-coral" data-action="vet-treat" data-dog-id="${escapeHtml(dog.id)}" ${state.coins < VET_TREATMENT_COST ? 'disabled' : ''}>Cure at Vet 🪙 ${VET_TREATMENT_COST}</button>
+                  </div>`
+                : ''
+            }
+
+            <div class="modal-section">
+              <strong style="font-size:0.86rem;">🎀 Collars &amp; Ribbons Closet</strong>
+              ${(['collar', 'ribbon'] as const)
+                .map((slot) => {
+                  const owned = ACCESSORIES.filter(
+                    (a) => a.slot === slot && (state.ownedAccessories ?? []).includes(a.id)
+                  );
+                  const equippedId =
+                    slot === 'collar' ? dog.equippedCollar : dog.equippedRibbon;
+                  return `
+                    <div class="closet-row">
+                      <span class="closet-label">${slot === 'collar' ? 'Collar:' : 'Ribbon:'}</span>
+                      <div class="closet-chips">
+                        <button type="button" class="btn btn-sm ${!equippedId ? 'btn-primary' : 'btn-secondary'}" data-action="equip-accessory" data-dog-id="${escapeHtml(dog.id)}" data-slot="${slot}" data-accessory-id="">None</button>
+                        ${owned
+                          .map(
+                            (acc) =>
+                              `<button type="button" class="btn btn-sm ${equippedId === acc.id ? 'btn-primary' : 'btn-secondary'}" data-action="equip-accessory" data-dog-id="${escapeHtml(dog.id)}" data-slot="${slot}" data-accessory-id="${escapeHtml(acc.id)}">${acc.icon} ${escapeHtml(acc.name)}</button>`
+                          )
+                          .join('')}
+                        ${owned.length === 0 ? `<span style="font-size:0.74rem;color:var(--ink-muted);">Buy ${slot}s in Shop!</span>` : ''}
+                      </div>
+                    </div>
+                  `;
+                })
+                .join('')}
             </div>
 
             <div class="modal-section">
@@ -2474,38 +2606,130 @@ export function mountApp(root: HTMLElement): () => void {
       case 'buy-food': {
         const foodId = target.dataset.foodId;
         if (!foodId) return;
-        const selectEl = root.querySelector<HTMLSelectElement>(`[data-food-select="${foodId}"]`);
-        const dogId = selectEl?.value ?? shopFoodTarget.get(foodId);
-        if (!dogId) return;
-        const res = applyFood(state, dogId, foodId);
+        const res = buyFoodToInventory(state, foodId, Date.now());
         if (res.ok) {
-          soundFx.playPop();
+          soundFx.playCoin();
           persist();
           render();
           triggerCoinPop();
-          showToast(res.message ?? 'Fed dog!', 'success');
+          showToast(res.message ?? 'Added food to inventory!', 'success');
         } else {
-          showToast(res.error ?? 'Could not feed dog.', 'error');
+          showToast(res.error ?? 'Could not buy food.', 'error');
         }
         break;
       }
       case 'buy-vaccine': {
         const vaccineId = target.dataset.vaccineId;
         if (!vaccineId) return;
+        const res = buyVaccineToInventory(state, vaccineId, Date.now());
+        if (res.ok) {
+          soundFx.playCoin();
+          persist();
+          render();
+          triggerCoinPop();
+          showToast(res.message ?? 'Added vaccine to inventory!', 'success');
+        } else {
+          showToast(res.error ?? 'Could not buy vaccine.', 'error');
+        }
+        break;
+      }
+      case 'use-inv': {
+        const entryId = target.dataset.entryId;
+        if (!entryId) return;
         const selectEl = root.querySelector<HTMLSelectElement>(
-          `[data-vaccine-select="${vaccineId}"]`
+          `[data-inv-dog="${entryId}"]`
         );
-        const dogId = selectEl?.value ?? shopVaccineTarget.get(vaccineId);
+        const dogId = selectEl?.value ?? state.dogs[0]?.id;
         if (!dogId) return;
-        const res = applyVaccine(state, dogId, vaccineId);
+        const res = useInventoryItem(state, entryId, dogId, Date.now());
+        if (res.ok) {
+          const tick = tickState(state, Date.now());
+          if (res.gotSick) {
+            showToast(res.message ?? 'Dog ate expired food and got sick!', 'error');
+          } else if (tick.maturedIds.includes(dogId)) {
+            soundFx.playFanfare();
+            showToast(`${res.message} They grew into an adult! 🎉`, 'success');
+          } else {
+            soundFx.playPop();
+            showToast(res.message ?? 'Used item!', 'success');
+          }
+          persist();
+          render();
+        } else {
+          showToast(res.error ?? 'Could not use item.', 'error');
+        }
+        break;
+      }
+      case 'discard-inv': {
+        const entryId = target.dataset.entryId;
+        if (!entryId) return;
+        const res = discardInventoryItem(state, entryId);
+        if (res.ok) {
+          soundFx.playPop();
+          persist();
+          render();
+          showToast(res.message ?? 'Discarded.', 'info');
+        }
+        break;
+      }
+      case 'buy-accessory': {
+        const accId = target.dataset.accessoryId;
+        if (!accId) return;
+        const res = buyAccessory(state, accId);
+        if (res.ok) {
+          soundFx.playRibbon();
+          persist();
+          render();
+          triggerCoinPop();
+          showToast(res.message ?? 'Accessory purchased!', 'success');
+        } else {
+          showToast(res.error ?? 'Could not buy accessory.', 'error');
+        }
+        break;
+      }
+      case 'equip-accessory': {
+        const dogId = target.dataset.dogId;
+        const slot = target.dataset.slot as 'collar' | 'ribbon' | undefined;
+        const accId = target.dataset.accessoryId || null;
+        if (!dogId || !slot) return;
+        const res = equipAccessory(state, dogId, slot, accId);
+        if (res.ok) {
+          soundFx.playPop();
+          persist();
+          render();
+          showToast(res.message ?? 'Updated look!', 'success');
+        } else {
+          showToast(res.error ?? 'Could not equip accessory.', 'error');
+        }
+        break;
+      }
+      case 'vet-checkup': {
+        const dogId = target.dataset.dogId;
+        if (!dogId) return;
+        const res = vetCheckup(state, dogId);
+        if (res.ok) {
+          soundFx.playPop();
+          persist();
+          render();
+          triggerCoinPop();
+          showToast(res.message ?? 'Checkup complete!', 'info');
+        } else {
+          showToast(res.error ?? 'Could not do checkup.', 'error');
+        }
+        break;
+      }
+      case 'vet-treat': {
+        const dogId = target.dataset.dogId;
+        if (!dogId) return;
+        const res = vetTreatDog(state, dogId);
         if (res.ok) {
           soundFx.playFanfare();
           persist();
           render();
           triggerCoinPop();
-          showToast(res.message ?? 'Vaccine applied!', 'success');
+          showToast(res.message ?? 'Dog cured!', 'success');
         } else {
-          showToast(res.error ?? 'Could not apply vaccine.', 'error');
+          showToast(res.error ?? 'Could not treat dog.', 'error');
         }
         break;
       }

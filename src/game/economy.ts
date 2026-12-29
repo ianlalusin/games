@@ -285,6 +285,10 @@ export function startBreeding(
     return { ok: false, error: 'Both dogs must be idle to breed.' };
   }
 
+  if (male.sick || female.sick) {
+    return { ok: false, error: 'Sick dogs need a Vet Clinic treatment before breeding.' };
+  }
+
   const fee = computeBreedingFee(male, female);
   if (state.coins < fee) {
     return { ok: false, error: 'Not enough coins for breeding fee.' };
@@ -400,6 +404,10 @@ export function startDispatch(
 
   if (dog.status !== 'idle') {
     return { ok: false, error: `${dog.name} is currently busy.` };
+  }
+
+  if (dog.sick) {
+    return { ok: false, error: `${dog.name} is feeling unwell! Visit the Vet Clinic first.` };
   }
 
   if (state.activeDispatches.some((d) => d.dispatchId === dispatchId)) {
@@ -925,6 +933,10 @@ export function enterWeeklyTalentShow(
 
   if (dog.status !== 'idle') {
     return { ok: false, error: `${dog.name} is currently busy or resting.` };
+  }
+
+  if (dog.sick) {
+    return { ok: false, error: `${dog.name} is feeling unwell! Visit the Vet Clinic first.` };
   }
 
   const tricks = dog.tricks ?? [];
