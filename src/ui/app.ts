@@ -523,8 +523,6 @@ export function mountApp(root: HTMLElement): () => void {
       .map((dog) => {
         const sexSymbol = dog.sex === 'male' ? '♂' : '♀';
         const sexClass = dog.sex === 'male' ? 'sex-male' : 'sex-female';
-        const portraitClass = dog.stage === 'puppy' ? 'is-puppy' : '';
-        const ribbonsTotal = dog.ribbons.fashion + dog.ribbons.popularity;
         const pips = [0, 1, 2, 3]
           .map(
             (i) =>
@@ -536,7 +534,7 @@ export function mountApp(root: HTMLElement): () => void {
           <article class="dog-card">
             <div class="dog-card-top">
               <div class="dog-portrait">
-                ${renderDogSvg(dog, { size: 96, className: portraitClass, showBadge: true })}
+                ${renderDogSvg(dog, { size: 96, showBadge: true })}
               </div>
               <div class="dog-meta">
                 <div class="dog-name-row">
@@ -555,7 +553,6 @@ export function mountApp(root: HTMLElement): () => void {
                   <div class="ribbon-count" title="Show Ribbons">
                     <span>🎀 ${dog.ribbons.fashion}</span>
                     <span>🏆 ${dog.ribbons.popularity}</span>
-                    ${ribbonsTotal > 0 ? '' : ''}
                   </div>
                 </div>
               </div>
@@ -1086,7 +1083,7 @@ export function mountApp(root: HTMLElement): () => void {
             <button type="button" class="modal-close" data-action="close-modal" aria-label="Close">×</button>
             <div class="dog-card-top">
               <div class="dog-portrait" style="width:104px;height:104px;">
-                ${renderDogSvg(dog, { size: 96, className: dog.stage === 'puppy' ? 'is-puppy' : '', showBadge: true })}
+                ${renderDogSvg(dog, { size: 96, showBadge: true })}
               </div>
               <div class="dog-meta">
                 <h2 class="modal-title" style="padding-right:28px;">${escapeHtml(dog.name)} <span class="${dog.sex === 'male' ? 'sex-male' : 'sex-female'}">${sexSymbol}</span></h2>
@@ -1180,7 +1177,7 @@ export function mountApp(root: HTMLElement): () => void {
                 <div class="breed-parent-slot" style="width:52px;height:52px;">${renderDogSvg(male, { size: 48 })}</div>
                 <span class="breed-arrow">→</span>
                 <div class="reveal-puppy-frame">
-                  ${renderDogSvg(puppy, { size: 136, className: 'is-puppy', showBadge: true })}
+                  ${renderDogSvg(puppy, { size: 136, showBadge: true })}
                 </div>
               </div>
               <div class="badge-row" style="justify-content:center;">
@@ -1267,7 +1264,7 @@ export function mountApp(root: HTMLElement): () => void {
               </div>
               <div class="modal-actions-spread" style="width:100%;">
                 <button type="button" class="btn btn-primary" data-action="close-modal">Collect</button>
-                <button type="button" class="btn btn-amber" data-action="double-reward" ${canDouble ? '' : 'disabled'}>
+                <button type="button" class="btn btn-amber" data-action="double-reward" ${reward.doubled ? '' : `data-bonus-btn="double_payout" data-base-coins="${reward.coins}"`} ${canDouble ? '' : 'disabled'}>
                   ${reward.doubled ? '2× Claimed ✓' : doubleCooldown > 0 ? `Bonus (${formatDuration(doubleCooldown)})` : `2× Bonus (+${reward.coins})`}
                 </button>
               </div>
@@ -1308,8 +1305,10 @@ export function mountApp(root: HTMLElement): () => void {
 
     root.innerHTML = `
       <div class="app-shell">
-        ${renderHud()}
-        ${renderNav()}
+        <div class="top-chrome">
+          ${renderHud()}
+          ${renderNav()}
+        </div>
         <main class="main-content">
           ${renderOnboardingBanner()}
           ${content}
@@ -1352,10 +1351,14 @@ export function mountApp(root: HTMLElement): () => void {
             : `Bonus (${formatDuration(remain)})`;
       } else if (btn.disabled) {
         btn.disabled = false;
-        btn.textContent =
-          placement === 'speed_timer'
-            ? '⚡ Instant Skip'
-            : `Claim +${FREE_SAMPLE_COINS} Coins`;
+        if (placement === 'speed_timer') {
+          btn.textContent = '⚡ Instant Skip';
+        } else if (placement === 'double_payout') {
+          const baseCoins = Number(btn.dataset.baseCoins ?? 0);
+          btn.textContent = baseCoins > 0 ? `2× Bonus (+${baseCoins})` : '2× Bonus';
+        } else {
+          btn.textContent = `Claim +${FREE_SAMPLE_COINS} Coins`;
+        }
       }
     });
   }

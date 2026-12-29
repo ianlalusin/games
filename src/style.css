@@ -95,6 +95,10 @@ p {
 }
 
 /* Top HUD */
+.top-chrome {
+  display: contents;
+}
+
 .hud {
   position: sticky;
   top: 0;
@@ -492,35 +496,41 @@ p {
   white-space: nowrap;
 }
 
-.rarity-common {
+.badge.rarity-common {
   background: #ede6dd;
   color: #524134;
   border: 1px solid #d5c7b8;
 }
 
-.rarity-uncommon {
+.badge.rarity-uncommon {
   background: #dcefe0;
   color: #21572a;
   border: 1px solid #a7d4ae;
 }
 
-.rarity-rare {
+.badge.rarity-rare {
   background: #dcebfa;
   color: #194b7a;
   border: 1px solid #9dc5eb;
 }
 
-.rarity-epic {
+.badge.rarity-epic {
   background: #efe0fa;
   color: #572578;
   border: 1px solid #cba3e8;
 }
 
-.rarity-legendary {
+.badge.rarity-legendary {
   background: linear-gradient(135deg, #ffe9a8 0%, #f7b940 100%);
   color: #4f2c00;
   border: 1px solid #cf8a17;
   box-shadow: 0 1px 6px rgba(230, 162, 60, 0.35);
+}
+
+.dog-svg {
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
 .badge-stage-puppy {
@@ -1510,10 +1520,32 @@ p {
 }
 
 @media (min-width: 720px) {
-  .nav-bar {
+  .top-chrome {
+    display: block;
     position: sticky;
-    top: 60px;
+    top: 0;
+    z-index: 45;
+    background: rgba(255, 253, 249, 0.96);
+    backdrop-filter: blur(12px);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .hud {
+    position: static;
+    background: transparent;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .hud-inner {
+    flex-wrap: nowrap;
+  }
+
+  .nav-bar {
+    position: static;
     bottom: auto;
+    background: transparent;
+    backdrop-filter: none;
     border-top: none;
     border-bottom: 2px solid var(--border);
     box-shadow: none;
