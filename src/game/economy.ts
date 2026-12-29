@@ -23,6 +23,8 @@ import type {
   DispatchDef,
   Dog,
   DogGenes,
+  GalleryPhoto,
+  PhotoRarity,
   Placement,
   Rarity,
   SaveState,
@@ -468,6 +470,8 @@ export function collectDispatch(
   state.coins += coins;
   state.stats.totalEarned += coins;
 
+  const photoOffers = generatePhotoOffers(dog, dispatch, coins, now, contest);
+
   const reward: CollectedReward = {
     dispatchId: dispatch.id,
     dispatchName: dispatch.name,
@@ -477,9 +481,98 @@ export function collectDispatch(
     coins,
     doubled,
     ...(contest ? { contest } : {}),
+    photoOffers,
   };
 
   return { ok: true, reward };
+}
+
+const PHOTO_CAPTIONS: Record<string, Record<PhotoRarity, string>> = {
+  'fashion-show': {
+    classic: 'Red Carpet Smile',
+    golden: 'Spotlight Runway Strut',
+    iconic: 'Cover Star Finale',
+  },
+  'popularity-contest': {
+    classic: 'Fan Wave Moment',
+    golden: 'Heart Stealer Pose',
+    iconic: 'Standing Ovation',
+  },
+  'k9-scent': {
+    classic: 'Happy Sniffing Trail',
+    golden: 'Golden Treat Found',
+    iconic: 'Master Detective Leap',
+  },
+  'sled-pull': {
+    classic: 'Snowy Trail Grin',
+    golden: 'Powder Dash Shot',
+    iconic: 'Alpine Legend Sprint',
+  },
+  'search-rescue': {
+    classic: 'Trail Scout Smile',
+    golden: 'Pinewood Summit Pose',
+    iconic: 'Heroic Horizon Shot',
+  },
+};
+
+export function generatePhotoOffers(
+  dog: Dog,
+  dispatch: DispatchDef,
+  earnedCoins: number,
+  now: number,
+  contest?: ContestResult
+): GalleryPhoto[] {
+  const captions = PHOTO_CAPTIONS[dispatch.id] ?? {
+    classic: 'Happy Candid',
+    golden: 'Best Moment',
+    iconic: 'Iconic Keepsake',
+  };
+  const tiers: Array<{ rarity: PhotoRarity; mult: number; minCost: number }> = [
+    { rarity: 'classic', mult: 0.4, minCost: 30 },
+    { rarity: 'golden', mult: 0.85, minCost: 65 },
+    { rarity: 'iconic', mult: 1.5, minCost: 125 },
+  ];
+
+  return tiers.map(({ rarity, mult, minCost }, idx) => ({
+    id: `photo-${dog.id}-${dispatch.id}-${now}-${idx}`,
+    dogId: dog.id,
+    dogName: dog.name,
+    dogSex: dog.sex,
+    dispatchId: dispatch.id,
+    dispatchName: dispatch.name,
+    caption: captions[rarity],
+    rarity,
+    cost: Math.max(minCost, Math.round((earnedCoins * mult) / 5) * 5),
+    takenAt: now,
+    ...(contest ? { placement: contest.placement } : {}),
+  }));
+}
+
+export function buyGalleryPhoto(
+  state: SaveState,
+  dogId: string,
+  photo: GalleryPhoto
+): ActionResult {
+  const dog = state.dogs.find((d) => d.id === dogId);
+  if (!dog) {
+    return { ok: false, error: 'Dog not found.' };
+  }
+
+  const gallery = dog.gallery ?? [];
+  if (gallery.some((p) => p.id === photo.id)) {
+    return { ok: false, error: 'Photo is already in gallery.' };
+  }
+
+  if (state.coins < photo.cost) {
+    return { ok: false, error: `Need ${photo.cost} coins to buy this shot.` };
+  }
+
+  state.coins -= photo.cost;
+  dog.gallery = [...gallery, photo];
+  return {
+    ok: true,
+    message: `Saved "${photo.caption}" to ${dog.name}'s gallery!`,
+  };
 }
 
 export function upgradeKennel(state: SaveState): ActionResult {

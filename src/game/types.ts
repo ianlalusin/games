@@ -43,6 +43,22 @@ export interface StarterTemplate {
   stats: DogStats;
 }
 
+export type PhotoRarity = 'classic' | 'golden' | 'iconic';
+
+export interface GalleryPhoto {
+  id: string;
+  dogId: string;
+  dogName: string;
+  dogSex: Sex;
+  dispatchId: string;
+  dispatchName: string;
+  caption: string;
+  rarity: PhotoRarity;
+  cost: number;
+  takenAt: number;
+  placement?: Placement;
+}
+
 export interface Dog {
   id: string;
   name: string;
@@ -63,6 +79,7 @@ export interface Dog {
     fashion: number;
     popularity: number;
   };
+  gallery?: GalleryPhoto[];
 }
 
 export interface FoodItem {
@@ -138,6 +155,7 @@ export interface CollectedReward {
   coins: number;
   doubled: boolean;
   contest?: ContestResult;
+  photoOffers?: GalleryPhoto[];
 }
 
 export type AdMode = 'bonus' | 'crazygames' | 'poki';

@@ -13,6 +13,7 @@ import {
   adoptDog,
   applyFood,
   applyVaccine,
+  buyGalleryPhoto,
   chooseStarterDog,
   collectDispatch,
   completeBreeding,
@@ -40,6 +41,7 @@ import type {
   DispatchDef,
   Dog,
   DogGenes,
+  GalleryPhoto,
   Placement,
   Rarity,
   SaveState,
@@ -575,9 +577,10 @@ export function mountApp(root: HTMLElement): () => void {
                   <div class="shield-pips" aria-label="${dog.vaccines.length} of 4 vaccines">
                     <span>🛡️</span>${pips}
                   </div>
-                  <div class="ribbon-count" title="Show Ribbons">
+                  <div class="ribbon-count" title="Show Ribbons & Gallery Shots">
                     <span>🎀 ${dog.ribbons.fashion}</span>
                     <span>🏆 ${dog.ribbons.popularity}</span>
+                    <span>📸 ${dog.gallery?.length ?? 0}</span>
                   </div>
                 </div>
               </div>
@@ -1099,6 +1102,59 @@ export function mountApp(root: HTMLElement): () => void {
     `;
   }
 
+  function renderPolaroidCard(
+    dog: Dog,
+    photo: GalleryPhoto,
+    opts: { mode: 'offer' | 'saved'; owned?: boolean }
+  ): string {
+    const isGala = photo.dispatchId === 'fashion-show';
+    const sceneClass = isGala
+      ? 'scene-gala'
+      : photo.dispatchId === 'popularity-contest'
+        ? 'scene-popularity'
+        : photo.dispatchId === 'sled-pull'
+          ? 'scene-sled'
+          : photo.dispatchId === 'search-rescue'
+            ? 'scene-rescue'
+            : 'scene-scent';
+
+    const outfitOverlay = isGala
+      ? photo.dogSex === 'male'
+        ? `<div class="dog-outfit outfit-mini" aria-hidden="true"><span class="outfit-tophat-sm">🎩</span><span class="outfit-bowtie-sm">🎀</span></div>`
+        : `<div class="dog-outfit outfit-mini" aria-hidden="true"><span class="outfit-tiara-sm">👑</span><span class="outfit-bow-sm">🎀</span></div>`
+      : '';
+
+    const rarityLabel =
+      photo.rarity === 'iconic' ? 'Iconic' : photo.rarity === 'golden' ? 'Golden' : 'Classic';
+    const canAfford = state.coins >= photo.cost;
+
+    return `
+      <div class="polaroid-card photo-${photo.rarity}">
+        <div class="polaroid-frame ${sceneClass}">
+          ${isGala ? '<div class="runway-carpet-sm" aria-hidden="true"></div>' : ''}
+          <div class="polaroid-dog">
+            ${renderDogSvg(dog, { size: 58, showBadge: false })}
+            ${outfitOverlay}
+          </div>
+          <span class="photo-tier-tag tier-${photo.rarity}">${rarityLabel}</span>
+        </div>
+        <div class="polaroid-caption">
+          <strong>${escapeHtml(photo.caption)}</strong>
+          <span>${escapeHtml(photo.dispatchName)}</span>
+        </div>
+        ${
+          opts.mode === 'offer'
+            ? opts.owned
+              ? `<button type="button" class="btn btn-sm btn-secondary btn-block" disabled>Saved ✓</button>`
+              : `<button type="button" class="btn btn-sm btn-amber btn-block" data-action="buy-photo" data-dog-id="${escapeHtml(photo.dogId)}" data-photo-id="${escapeHtml(photo.id)}" ${canAfford ? '' : 'disabled'}>Buy 🪙 ${photo.cost}</button>`
+            : photo.placement
+              ? `<span class="badge badge-gen" style="align-self:center;">${photo.placement === 'finalist' ? 'Finalist' : `${photo.placement} Place`}</span>`
+              : ''
+        }
+      </div>
+    `;
+  }
+
   function renderModal(): string {
     if (modal.type === 'none') return '';
 
@@ -1169,6 +1225,19 @@ export function mountApp(root: HTMLElement): () => void {
                   </div>
                 `;
               }).join('')}
+            </div>
+
+            <div class="modal-section">
+              <strong style="font-size:0.86rem;">📸 Personal Gallery (${dog.gallery?.length ?? 0})</strong>
+              ${
+                dog.gallery && dog.gallery.length > 0
+                  ? `<div class="gallery-grid">
+                      ${dog.gallery
+                        .map((photo) => renderPolaroidCard(dog, photo, { mode: 'saved' }))
+                        .join('')}
+                    </div>`
+                  : `<p class="section-subtitle" style="margin:4px 0 0;">No shots saved yet. Finish a job or show to buy best-moment keepsake photos!</p>`
+              }
             </div>
 
             <div class="modal-section">
@@ -1296,6 +1365,30 @@ export function mountApp(root: HTMLElement): () => void {
                 <div style="font-size:1.7rem;font-weight:900;color:#6b430a;">🪙 +${reward.coins}</div>
                 ${reward.doubled ? `<span class="badge rarity-uncommon">2× Bonus Applied!</span>` : ''}
               </div>
+              ${
+                reward.photoOffers && reward.photoOffers.length > 0
+                  ? (() => {
+                      const rewardDog = state.dogs.find((d) => d.id === reward.dogId);
+                      if (!rewardDog) return '';
+                      return `
+                        <div class="modal-section" style="width:100%;margin-top:6px;">
+                          <div class="photo-offer-head">
+                            <strong style="font-size:0.86rem;">📸 Best Moments — Save to ${escapeHtml(rewardDog.name)}'s Gallery?</strong>
+                            <span class="badge badge-gen">🪙 ${state.coins}</span>
+                          </div>
+                          <div class="photo-offer-grid">
+                            ${reward.photoOffers
+                              .map((photo) => {
+                                const owned = (rewardDog.gallery ?? []).some((p) => p.id === photo.id);
+                                return renderPolaroidCard(rewardDog, photo, { mode: 'offer', owned });
+                              })
+                              .join('')}
+                          </div>
+                        </div>
+                      `;
+                    })()
+                  : ''
+              }
               <div class="modal-actions-spread" style="width:100%;">
                 <button type="button" class="btn btn-primary" data-action="close-modal">Collect</button>
                 <button type="button" class="btn btn-amber" data-action="double-reward" ${reward.doubled ? '' : `data-bonus-btn="double_payout" data-base-coins="${reward.coins}"`} ${canDouble ? '' : 'disabled'}>
@@ -1913,6 +2006,25 @@ export function mountApp(root: HTMLElement): () => void {
           }
         } finally {
           busyAction = false;
+        }
+        break;
+      }
+      case 'buy-photo': {
+        if (modal.type !== 'reward' || !modal.reward.photoOffers) return;
+        const photoId = target.dataset.photoId;
+        const dogId = target.dataset.dogId;
+        if (!photoId || !dogId) return;
+        const photo = modal.reward.photoOffers.find((p) => p.id === photoId);
+        if (!photo) return;
+        const res = buyGalleryPhoto(state, dogId, photo);
+        if (res.ok) {
+          soundFx.playPop();
+          persist();
+          render();
+          triggerCoinPop();
+          showToast(res.message ?? 'Saved to gallery!', 'success');
+        } else {
+          showToast(res.error ?? 'Could not buy photo.', 'error');
         }
         break;
       }

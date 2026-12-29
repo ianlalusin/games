@@ -2151,3 +2151,172 @@ p {
   color: var(--ink);
 }
 
+/* Best Moments Polaroid Shots & Pet Gallery */
+.photo-offer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.photo-offer-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.polaroid-card {
+  background: #fffdf8;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 6px 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 0 3px 8px rgba(58, 38, 26, 0.08);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.polaroid-card:hover {
+  transform: translateY(-2px) rotate(-0.6deg);
+  box-shadow: 0 6px 14px rgba(58, 38, 26, 0.12);
+}
+
+.polaroid-card.photo-golden {
+  border-color: #e6a23c;
+  background: linear-gradient(180deg, #fffdf4 0%, #fff7e1 100%);
+}
+
+.polaroid-card.photo-iconic {
+  border-color: #c86dd7;
+  background: linear-gradient(180deg, #fffaff 0%, #f5eaff 100%);
+  box-shadow: 0 0 0 2px rgba(200, 109, 215, 0.18), 0 4px 12px rgba(91, 59, 140, 0.16);
+}
+
+.polaroid-frame {
+  position: relative;
+  height: 76px;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(58, 38, 26, 0.08);
+}
+
+.runway-carpet-sm {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  height: 18px;
+  background: linear-gradient(90deg, #b8324a, #dc4c64, #b8324a);
+  border-top: 2px solid #f6c96c;
+  border-bottom: 2px solid #f6c96c;
+}
+
+.polaroid-dog {
+  position: relative;
+  z-index: 1;
+}
+
+.outfit-tophat-sm {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-8deg);
+  font-size: 1.15rem;
+}
+
+.outfit-bowtie-sm {
+  position: absolute;
+  top: 58%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.72rem;
+}
+
+.outfit-tiara-sm {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1.05rem;
+}
+
+.outfit-bow-sm {
+  position: absolute;
+  top: 20%;
+  right: 16%;
+  transform: rotate(16deg);
+  font-size: 0.75rem;
+}
+
+.photo-tier-tag {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.photo-tier-tag.tier-classic {
+  background: rgba(255, 255, 255, 0.9);
+  color: #5c4636;
+}
+
+.photo-tier-tag.tier-golden {
+  background: #f5b942;
+  color: #3a261a;
+}
+
+.photo-tier-tag.tier-iconic {
+  background: linear-gradient(90deg, #9b51e0, #f25ca2);
+  color: #fff;
+}
+
+.polaroid-caption {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  gap: 1px;
+  min-height: 30px;
+}
+
+.polaroid-caption strong {
+  font-size: 0.72rem;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.polaroid-caption span {
+  font-size: 0.62rem;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 440px) {
+  .photo-offer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 640px) {
+  .gallery-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+
