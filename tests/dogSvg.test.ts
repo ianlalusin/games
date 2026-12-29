@@ -224,4 +224,30 @@ describe('renderDogSvg', () => {
       }
     }
   });
+
+  it('renders articulated side-view walking and running poses distinctly from sitting', () => {
+    const dog = makeTestDog({
+      equippedCollar: 'collar-coral',
+      equippedRibbon: 'ribbon-pink',
+    });
+    const sit = renderDogSvg(dog, { pose: 'sit' });
+    const walk = renderDogSvg(dog, { pose: 'walk' });
+    const run = renderDogSvg(dog, { pose: 'run' });
+
+    expect(walk).not.toBe(sit);
+    expect(run).not.toBe(walk);
+    for (const svg of [walk, run]) {
+      expect(svg).toContain('dog-leg-fl');
+      expect(svg).toContain('dog-leg-fr');
+      expect(svg).toContain('dog-leg-bl');
+      expect(svg).toContain('dog-leg-br');
+      expect(svg).toContain('dog-tail');
+      expect(svg).toContain('equipped-collar');
+      expect(svg).toContain('equipped-ribbon');
+      expect(svg).not.toContain('undefined');
+      expect(svg).not.toContain('NaN');
+    }
+    expect(walk).toContain('pose-walk');
+    expect(run).toContain('pose-run');
+  });
 });

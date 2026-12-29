@@ -3254,9 +3254,129 @@ p {
   transform: scale(0.94);
 }
 
+/* Articulated Side-View Walking & Running Gaits */
+.pose-walk .dog-leg-fl,
+.pose-walk .dog-leg-br {
+  animation: leg-trot-a 0.65s ease-in-out infinite;
+}
+.pose-walk .dog-leg-fr,
+.pose-walk .dog-leg-bl {
+  animation: leg-trot-b 0.65s ease-in-out infinite;
+}
+.pose-walk .dog-body-bounce {
+  animation: body-trot-bob 0.325s ease-in-out infinite;
+}
+.pose-walk .dog-head-bob {
+  animation: head-trot-bob 0.65s ease-in-out infinite;
+}
+.pose-walk .dog-ear-bounce {
+  animation: ear-trot-bounce 0.325s ease-in-out infinite;
+}
+.pose-walk .dog-tail {
+  animation: dog-tail-wag-live 0.45s ease-in-out infinite;
+}
+.pose-walk .dog-move-shadow {
+  animation: shadow-trot 0.325s ease-in-out infinite;
+  transform-origin: 76px 138px;
+}
+
+.pose-run .dog-leg-fl,
+.pose-run .dog-leg-fr {
+  animation: leg-gallop-front 0.38s ease-in-out infinite;
+}
+.pose-run .dog-leg-bl,
+.pose-run .dog-leg-br {
+  animation: leg-gallop-back 0.38s ease-in-out infinite;
+}
+.pose-run .dog-body-bounce {
+  animation: body-gallop-bob 0.38s ease-in-out infinite;
+  transform-origin: 66px 92px;
+}
+.pose-run .dog-head-bob {
+  animation: head-gallop-bob 0.38s ease-in-out infinite;
+}
+.pose-run .dog-ear-bounce {
+  animation: ear-gallop-flap 0.38s ease-in-out infinite;
+}
+.pose-run .dog-tail {
+  animation: dog-tail-wag-live 0.25s ease-in-out infinite;
+}
+.pose-run .dog-move-shadow {
+  animation: shadow-gallop 0.38s ease-in-out infinite;
+  transform-origin: 76px 138px;
+}
+
+@keyframes leg-trot-a {
+  0%, 100% { transform: rotate(-22deg); }
+  50% { transform: rotate(22deg); }
+}
+
+@keyframes leg-trot-b {
+  0%, 100% { transform: rotate(22deg); }
+  50% { transform: rotate(-22deg); }
+}
+
+@keyframes body-trot-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3.5px); }
+}
+
+@keyframes head-trot-bob {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-3px) rotate(2deg); }
+}
+
+@keyframes ear-trot-bounce {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(8deg); }
+}
+
+@keyframes shadow-trot {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(0.9); }
+}
+
+@keyframes leg-gallop-front {
+  0%, 100% { transform: rotate(-38deg); }
+  50% { transform: rotate(28deg); }
+}
+
+@keyframes leg-gallop-back {
+  0%, 100% { transform: rotate(36deg); }
+  50% { transform: rotate(-30deg); }
+}
+
+@keyframes body-gallop-bob {
+  0%, 100% { transform: translateY(1px) rotate(-3deg); }
+  50% { transform: translateY(-8px) rotate(3deg); }
+}
+
+@keyframes head-gallop-bob {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-7px) rotate(3.5deg); }
+}
+
+@keyframes ear-gallop-flap {
+  0%, 100% { transform: rotate(-16deg); }
+  50% { transform: rotate(12deg); }
+}
+
+@keyframes shadow-gallop {
+  0%, 100% { transform: scaleX(1.06); }
+  50% { transform: scaleX(0.76); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dog-svg,
   .dog-tail,
+  .dog-leg-fl,
+  .dog-leg-fr,
+  .dog-leg-bl,
+  .dog-leg-br,
+  .dog-body-bounce,
+  .dog-head-bob,
+  .dog-ear-bounce,
+  .dog-move-shadow,
   .stroke-hand,
   .vet-needle,
   .vet-shield-pop,

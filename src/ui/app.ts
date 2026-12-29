@@ -1156,7 +1156,15 @@ export function mountApp(root: HTMLElement): () => void {
                 <path d="M 4 8 Q 40 40 76 24" fill="none" stroke="#c8553d" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="${isParkWalk ? 'none' : 'none'}" />
               </svg>
               <div class="duo-dog-actor ${playSceneAnim ? `anim-${playSceneAnim}` : ''}">
-                ${renderDogSvg(dog, { size: isParkWalk ? 88 : 96, showBadge: true })}
+                ${renderDogSvg(dog, {
+                  size: isParkWalk ? 94 : 98,
+                  showBadge: true,
+                  pose: isParkWalk
+                    ? 'walk'
+                    : playSceneAnim === 'throw_ball'
+                      ? 'run'
+                      : 'sit',
+                })}
               </div>
             </div>
             <span class="happy-badge">${escapeHtml(sceneLabel)}</span>
@@ -1550,12 +1558,17 @@ export function mountApp(root: HTMLElement): () => void {
       photo.rarity === 'iconic' ? 'Iconic' : photo.rarity === 'golden' ? 'Golden' : 'Classic';
     const canAfford = state.coins >= photo.cost;
 
+    const photoPose: 'walk' | 'run' =
+      photo.dispatchId === 'sled-pull' || photo.dispatchId === 'search-rescue'
+        ? 'run'
+        : 'walk';
+
     return `
       <div class="polaroid-card photo-${photo.rarity}">
         <div class="polaroid-frame ${sceneClass}">
           ${isGala ? '<div class="runway-carpet-sm" aria-hidden="true"></div>' : ''}
           <div class="polaroid-dog">
-            ${renderDogSvg(dog, { size: 58, showBadge: false })}
+            ${renderDogSvg(dog, { size: 62, showBadge: false, pose: photoPose })}
             ${outfitOverlay}
           </div>
           <span class="photo-tier-tag tier-${photo.rarity}">${rarityLabel}</span>
@@ -1978,7 +1991,11 @@ export function mountApp(root: HTMLElement): () => void {
               ${sceneProps}
               <div class="play-dog-actor ${isGala ? 'actor-runway' : 'actor-play'}">
                 <div class="actor-inner">
-                  ${renderDogSvg(dog, { size: 108, showBadge: true })}
+                  ${renderDogSvg(dog, {
+                    size: 112,
+                    showBadge: true,
+                    pose: isSled || isRescue ? 'run' : 'walk',
+                  })}
                   ${outfitOverlay}
                 </div>
               </div>

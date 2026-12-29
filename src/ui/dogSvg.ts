@@ -14,6 +14,7 @@ export interface DogSvgOptions {
   size?: number;
   className?: string;
   showBadge?: boolean;
+  pose?: 'sit' | 'walk' | 'run';
 }
 
 interface CoatPalette {
@@ -713,6 +714,188 @@ function renderEquippedRibbon(ribbonId: string | undefined, g: StageGeometry): s
   </g>`;
 }
 
+function renderSideTail(tailStyle: TailStyle, palette: CoatPalette): string {
+  let shape = '';
+  switch (tailStyle) {
+    case 'fluffy':
+      shape = `<path d="M 0 0 C -14 -4 -22 -18 -14 -28 C -8 -34 2 -28 -2 -16 C -4 -9 0 -3 0 0 Z" fill="${palette.main}" stroke="${OUTLINE}" stroke-width="2.2" stroke-linejoin="round" />
+        <path d="M -10 -12 C -14 -19 -11 -25 -7 -24" fill="none" stroke="${palette.highlight}" stroke-width="2.5" stroke-linecap="round" />`;
+      break;
+    case 'curly':
+      shape = `<path d="M 0 0 C -12 -6 -18 -20 -10 -26 C -2 -32 8 -24 3 -15 C 0 -10 -6 -10 -6 -16" fill="none" stroke="${OUTLINE}" stroke-width="11" stroke-linecap="round" />
+        <path d="M 0 0 C -12 -6 -18 -20 -10 -26 C -2 -32 8 -24 3 -15 C 0 -10 -6 -10 -6 -16" fill="none" stroke="${palette.main}" stroke-width="6.8" stroke-linecap="round" />`;
+      break;
+    case 'bob':
+      shape = `<ellipse cx="-6" cy="-4" rx="7.5" ry="6.5" fill="${palette.main}" stroke="${OUTLINE}" stroke-width="2.2" />
+        <circle cx="-7" cy="-6" r="2.2" fill="${palette.highlight}" opacity="0.7" />`;
+      break;
+    case 'wagging':
+    default:
+      shape = `<path d="M 0 0 C -10 -8 -18 -20 -14 -30 C -10 -34 -3 -30 -4 -22 C -4 -14 -1 -6 0 0 Z" fill="${palette.main}" stroke="${OUTLINE}" stroke-width="2.2" stroke-linejoin="round" />`;
+      break;
+  }
+  return `<g transform="translate(38, 86)"><g class="dog-tail dog-tail-${tailStyle}" style="transform-origin: 0 0">${shape}</g></g>`;
+}
+
+function renderSideEar(earStyle: EarStyle, palette: CoatPalette): string {
+  switch (earStyle) {
+    case 'pointy':
+      return `<path d="M -8 -14 L -15 -34 L 2 -18 Z" fill="${palette.main}" stroke="${OUTLINE}" stroke-width="2.2" stroke-linejoin="round" />
+        <path d="M -8 -16 L -12 -28 L -1 -19 Z" fill="${palette.earInner}" />`;
+    case 'folded':
+      return `<path d="M -8 -12 C -20 -18 -24 -4 -14 0 C -9 2 -5 -4 -4 -10 Z" fill="${palette.shade}" stroke="${OUTLINE}" stroke-width="2.2" stroke-linejoin="round" />`;
+    case 'curly':
+      return `<g fill="${palette.main}" stroke="${OUTLINE}" stroke-width="2">
+        <circle cx="-11" cy="-8" r="7.5" />
+        <circle cx="-14" cy="1" r="6.5" />
+        <circle cx="-9" cy="8" r="5.5" />
+      </g>`;
+    case 'floppy':
+    default:
+      return `<path d="M -6 -10 C -18 -8 -24 10 -15 20 C -9 24 -2 18 0 6 Z" fill="${palette.shade}" stroke="${OUTLINE}" stroke-width="2.2" stroke-linejoin="round" />
+        <path d="M -7 -5 C -14 0 -17 10 -12 15" fill="none" stroke="${palette.earInner}" stroke-width="2.2" stroke-linecap="round" opacity="0.65" />`;
+  }
+}
+
+function renderSideLeg(
+  cls: string,
+  x: number,
+  y: number,
+  legH: number,
+  fill: string,
+  pawFill: string
+): string {
+  return `<g transform="translate(${x}, ${y})">
+    <g class="${cls}" style="transform-origin: 0 0">
+      <rect x="-6.5" y="0" width="13" height="${legH}" rx="6.5" fill="${fill}" stroke="${OUTLINE}" stroke-width="2.2" />
+      <ellipse cx="3" cy="${legH + 1}" rx="8.5" ry="5" fill="${pawFill}" stroke="${OUTLINE}" stroke-width="2.2" />
+    </g>
+  </g>`;
+}
+
+function renderMovingDogSvg(
+  dog: Dog,
+  pose: 'walk' | 'run',
+  size: number,
+  showBadge: boolean,
+  extraClass: string
+): string {
+  const palette = COAT_PALETTES[dog.genes.coatColor];
+  const eyePalette = EYE_PALETTES[dog.genes.eyeColor];
+  const isPuppy = dog.stage === 'puppy';
+  const legH = isPuppy ? 20 : 28;
+  const legY = isPuppy ? 105 : 102;
+  const bodyScale = isPuppy ? 0.88 : 1;
+  const headScale = isPuppy ? 1.12 : 1;
+  const pawFill = dog.genes.marking === 'tuxedo' ? palette.belly : palette.main;
+
+  const collarAcc = dog.equippedCollar
+    ? ACCESSORIES.find((a) => a.id === dog.equippedCollar && a.slot === 'collar')
+    : undefined;
+  const ribbonAcc = dog.equippedRibbon
+    ? ACCESSORIES.find((a) => a.id === dog.equippedRibbon && a.slot === 'ribbon')
+    : undefined;
+
+  const bodyMarking =
+    dog.genes.marking === 'spots'
+      ? `<circle cx="58" cy="84" r="6.5" fill="${palette.spot}" opacity="0.88" />
+         <circle cx="80" cy="90" r="5" fill="${palette.spot}" opacity="0.82" />`
+      : dog.genes.marking === 'tuxedo' || dog.genes.marking === 'belly'
+        ? `<path d="M 48 99 Q 72 110 98 98 L 94 108 Q 72 116 52 108 Z" fill="${palette.belly}" opacity="0.92" />`
+        : '';
+
+  const headMarking =
+    dog.genes.marking === 'mask'
+      ? `<path d="M -2 -18 C 12 -18 22 -8 24 4 C 16 12 4 12 -4 4 C -8 -6 -8 -14 -2 -18 Z" fill="${palette.spot}" opacity="0.86" />`
+      : dog.genes.marking === 'spots'
+        ? `<circle cx="2" cy="-12" r="5.5" fill="${palette.spot}" opacity="0.82" />`
+        : '';
+
+  const collarLayer = collarAcc
+    ? `<g class="equipped-collar">
+         <path d="M 86 78 Q 97 86 105 93" fill="none" stroke="${OUTLINE}" stroke-width="9" stroke-linecap="round" />
+         <path d="M 86 78 Q 97 86 105 93" fill="none" stroke="${collarAcc.color}" stroke-width="5.5" stroke-linecap="round" />
+         <circle cx="101" cy="92" r="4.8" fill="${collarAcc.accent}" stroke="${OUTLINE}" stroke-width="1.6" />
+       </g>`
+    : showBadge && (dog.rarity === 'rare' || dog.rarity === 'epic' || dog.rarity === 'legendary')
+      ? `<g class="rarity-collar">
+           <path d="M 86 78 Q 97 86 105 93" fill="none" stroke="${OUTLINE}" stroke-width="8" stroke-linecap="round" />
+           <path d="M 86 78 Q 97 86 105 93" fill="none" stroke="${RARITY_THEMES[dog.rarity].collar}" stroke-width="4.8" stroke-linecap="round" />
+           <circle cx="101" cy="92" r="4.2" fill="${RARITY_THEMES[dog.rarity].medal}" stroke="${OUTLINE}" stroke-width="1.4" />
+         </g>`
+      : '';
+
+  const ribbonLayer = ribbonAcc
+    ? `<g class="equipped-ribbon" transform="translate(-4, -22) rotate(-14)">
+         <path d="M -9 -5 Q -2 0 -9 5 Q -13 0 -9 -5 Z" fill="${ribbonAcc.color}" stroke="${OUTLINE}" stroke-width="1.5" />
+         <path d="M 9 -5 Q 2 0 9 5 Q 13 0 9 -5 Z" fill="${ribbonAcc.color}" stroke="${OUTLINE}" stroke-width="1.5" />
+         <circle cx="0" cy="0" r="3" fill="${ribbonAcc.accent}" stroke="${OUTLINE}" stroke-width="1.4" />
+       </g>`
+    : '';
+
+  const classes = [
+    'dog-svg',
+    `is-${dog.stage}`,
+    `rarity-${dog.rarity}`,
+    `pose-${pose}`,
+    extraClass,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const safeLabel = escapeXml(`${dog.name} (${pose === 'run' ? 'running' : 'walking'})`);
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="${formatNum(size)}" height="${formatNum(size)}" class="${escapeXml(classes)}" role="img" aria-label="${safeLabel}">
+  <ellipse class="dog-move-shadow" cx="76" cy="138" rx="40" ry="6.5" fill="${OUTLINE}" opacity="0.14" />
+  <g class="dog-move-rig" transform="translate(8, ${isPuppy ? 6 : 0}) scale(${formatNum(bodyScale)})">
+    <!-- Far legs (slightly darker shade for depth) -->
+    ${renderSideLeg('dog-leg-bl', 44, legY - 2, legH, palette.shade, pawFill)}
+    ${renderSideLeg('dog-leg-fl', 84, legY - 2, legH, palette.shade, pawFill)}
+
+    <!-- Tail behind body -->
+    ${renderSideTail(dog.genes.tailStyle, palette)}
+
+    <!-- Torso -->
+    <g class="dog-body-bounce">
+      <rect x="34" y="74" width="66" height="35" rx="18" fill="${palette.main}" stroke="${OUTLINE}" stroke-width="2.4" />
+      <ellipse cx="66" cy="81" rx="22" ry="5.5" fill="${palette.highlight}" opacity="0.35" />
+      ${bodyMarking}
+      ${collarLayer}
+    </g>
+
+    <!-- Near legs -->
+    ${renderSideLeg('dog-leg-br', 52, legY, legH, palette.main, pawFill)}
+    ${renderSideLeg('dog-leg-fr', 92, legY, legH, palette.main, pawFill)}
+
+    <!-- Side-view Head (facing right) -->
+    <g transform="translate(106, ${isPuppy ? 60 : 62}) scale(${formatNum(headScale)})">
+      <g class="dog-head-bob">
+        <!-- Head silhouette -->
+        <ellipse cx="0" cy="-2" rx="22" ry="20" fill="${palette.main}" stroke="${OUTLINE}" stroke-width="2.4" />
+        ${headMarking}
+        <!-- Snout / muzzle -->
+        <ellipse cx="18" cy="4" rx="12" ry="9" fill="${palette.muzzle}" stroke="${OUTLINE}" stroke-width="2.2" />
+        <!-- Happy tongue peek when running or puppy -->
+        ${pose === 'run' || isPuppy ? `<path d="M 19 9 Q 25 18 19 19 Q 14 17 15 10 Z" fill="#f07e8c" stroke="${OUTLINE}" stroke-width="1.4" />` : ''}
+        <!-- Nose & smile -->
+        <ellipse cx="27" cy="1" rx="4.5" ry="3.2" fill="${OUTLINE}" />
+        <circle cx="26" cy="0" r="1.2" fill="#ffffff" opacity="0.7" />
+        <path d="M 18 7 Q 22 11 26 6" fill="none" stroke="${OUTLINE}" stroke-width="1.8" stroke-linecap="round" />
+        <!-- Cheerful eye -->
+        <circle cx="9" cy="-4" r="4.6" fill="${eyePalette.iris}" stroke="${OUTLINE}" stroke-width="1.4" />
+        <circle cx="10.4" cy="-5.4" r="1.7" fill="#ffffff" />
+        <!-- Rosy cheek -->
+        <ellipse cx="10" cy="5" rx="3.8" ry="2.2" fill="#ef8f96" opacity="0.5" />
+        <!-- Articulated ear -->
+        <g class="dog-ear-bounce" style="transform-origin: -6px -10px">
+          ${renderSideEar(dog.genes.earStyle, palette)}
+        </g>
+        ${ribbonLayer}
+      </g>
+    </g>
+  </g>
+</svg>`;
+}
+
 export function renderDogSvg(dog: Dog, options: DogSvgOptions = {}): string {
   const size =
     typeof options.size === 'number' && Number.isFinite(options.size) && options.size > 0
@@ -720,6 +903,10 @@ export function renderDogSvg(dog: Dog, options: DogSvgOptions = {}): string {
       : 160;
   const showBadge = options.showBadge !== false;
   const extraClass = options.className ? options.className.trim() : '';
+
+  if (options.pose === 'walk' || options.pose === 'run') {
+    return renderMovingDogSvg(dog, options.pose, size, showBadge, extraClass);
+  }
 
   const palette = COAT_PALETTES[dog.genes.coatColor];
   const g = STAGE_GEOMETRY[dog.stage];
