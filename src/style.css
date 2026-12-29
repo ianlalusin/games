@@ -2872,6 +2872,76 @@ p {
   align-items: center;
 }
 
+/* Owner Level Pill & Breed Unlock Roadmap */
+.hud-pill-level {
+  background: #fff6dc;
+  border-color: #ebd08c;
+  color: #6b460a;
+  gap: 6px;
+}
+
+.hud-xp-track {
+  display: inline-block;
+  width: 34px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(107, 70, 10, 0.16);
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.hud-xp-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e6a23c, #f5c85c);
+  transition: width 0.3s ease;
+}
+
+.breed-unlock-panel {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 18px;
+  padding: 14px;
+  margin-top: 14px;
+  box-shadow: 0 3px 10px rgba(58, 38, 26, 0.05);
+}
+
+.breed-unlock-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.breed-unlock-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+.breed-unlock-chip.is-unlocked {
+  background: #edf7ee;
+  color: #2f6838;
+  border-color: #b7dec0;
+}
+
+.breed-unlock-chip.is-locked {
+  background: #f5f0e8;
+  color: var(--ink-muted);
+  border-style: dashed;
+}
+
+.breed-unlock-chip small {
+  font-weight: 800;
+  color: #8a5a1e;
+}
+
+
 
 
 

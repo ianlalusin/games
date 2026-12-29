@@ -693,7 +693,7 @@ export function adoptDog(
     return { ok: false, error: 'Not enough coins to adopt a rescue dog.' };
   }
 
-  const dog = createRescueDog(sex, now, rng);
+  const dog = createRescueDog(sex, now, rng, state.ownerLevel ?? 1);
   if (state.dogs.some((d) => d.id === dog.id)) {
     dog.id = `${dog.id}-${state.dogs.length}`;
   }

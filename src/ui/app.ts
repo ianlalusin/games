@@ -13,6 +13,7 @@ import {
 } from '../game/care';
 import {
   ACCESSORIES,
+  BREED_UNLOCK_LEVELS,
   DISPATCHES,
   FOOD_SHELF_LIFE_SEC,
   FOODS,
@@ -26,6 +27,12 @@ import {
   VET_CHECKUP_COST,
   VET_TREATMENT_COST,
 } from '../game/data';
+import {
+  addOwnerXp,
+  getOwnerLevel,
+  getOwnerXp,
+  xpForNextLevel,
+} from '../game/levels';
 import {
   adoptDog,
   applyFood,
@@ -233,6 +240,18 @@ export function mountApp(root: HTMLElement): () => void {
     saveState(state);
   }
 
+  function grantXp(amount: number): void {
+    const res = addOwnerXp(state, amount);
+    if (res.leveledUp) {
+      soundFx.playFanfare();
+      const unlocks =
+        res.unlockedBreeds.length > 0
+          ? ` Unlocked: ${res.unlockedBreeds.join(', ')}!`
+          : '';
+      showToast(`⭐ Level Up! You're now Owner Lv. ${res.newLevel}!${unlocks}`, 'success');
+    }
+  }
+
   function showToast(text: string, tone: ToastItem['tone'] = 'info'): void {
     const id = ++toastSeq;
     toasts.push({ id, text, tone });
@@ -357,6 +376,10 @@ export function mountApp(root: HTMLElement): () => void {
     const slotsUsed = state.dogs.length;
     const slotsCap = state.kennelCapacity;
     const muteIcon = state.muted ? '🔇' : '🔊';
+    const level = getOwnerLevel(state);
+    const xp = getOwnerXp(state);
+    const nextXp = xpForNextLevel(level);
+    const xpPct = Math.min(100, Math.round((xp / nextXp) * 100));
     return `
       <header class="hud">
         <div class="hud-inner">
@@ -368,6 +391,11 @@ export function mountApp(root: HTMLElement): () => void {
             </div>
           </div>
           <div class="hud-stats">
+            <div class="hud-pill hud-pill-level" title="Owner Level (${xp}/${nextXp} XP)">
+              <span aria-hidden="true">⭐</span>
+              <span>Lv. ${level}</span>
+              <span class="hud-xp-track" aria-hidden="true"><span class="hud-xp-fill" style="width:${xpPct}%"></span></span>
+            </div>
             <div class="hud-pill hud-pill-coins" data-coin-pill title="Coins">
               <span aria-hidden="true">🪙</span>
               <span data-coin-value>${state.coins}</span>
@@ -1456,6 +1484,19 @@ export function mountApp(root: HTMLElement): () => void {
           </article>
         </div>
 
+        <div class="breed-unlock-panel">
+          <div class="status-row" style="margin-bottom:8px;">
+            <h2 class="subsection-title" style="margin:0;">🐾 Breed Unlocks (Owner Lv. ${getOwnerLevel(state)})</h2>
+            <span class="badge badge-gen">XP: ${getOwnerXp(state)} / ${xpForNextLevel(getOwnerLevel(state))}</span>
+          </div>
+          <div class="breed-unlock-grid">
+            ${BREED_UNLOCK_LEVELS.map((entry) => {
+              const unlocked = getOwnerLevel(state) >= entry.unlockLevel;
+              return `<span class="breed-unlock-chip ${unlocked ? 'is-unlocked' : 'is-locked'}">${unlocked ? '✓' : '🔒'} ${escapeHtml(entry.breed)} ${unlocked ? '' : `<small>Lv.${entry.unlockLevel}</small>`}</span>`;
+            }).join('')}
+          </div>
+        </div>
+
         <div style="margin-top:16px;">
           <h2 class="subsection-title">🥣 Selected Foods (Goes to Inventory)</h2>
           <div class="shop-grid">${foodCards}</div>
@@ -2228,6 +2269,7 @@ export function mountApp(root: HTMLElement): () => void {
             playSceneAnim = null;
             if (activeTab === 'play' && modal.type === 'none') render();
           }, actionId === 'walk_park' ? 4200 : 2800);
+          grantXp(actionId === 'walk_park' ? 18 : 12);
           persist();
           render();
           triggerCoinPop();
@@ -2250,6 +2292,7 @@ export function mountApp(root: HTMLElement): () => void {
             playSceneAnim = null;
             if (activeTab === 'play' && modal.type === 'none') render();
           }, 2600);
+          grantXp(25);
           persist();
           render();
           triggerCoinPop();
@@ -2279,6 +2322,7 @@ export function mountApp(root: HTMLElement): () => void {
         const res = enterWeeklyTalentShow(state, dogId, Date.now());
         if (res.ok && res.reward) {
           soundFx.playFanfare();
+          grantXp(80);
           persist();
           modal = { type: 'reward', reward: res.reward };
           render();
@@ -2492,6 +2536,7 @@ export function mountApp(root: HTMLElement): () => void {
           const res = collectDispatch(state, activeId, false, Date.now());
           if (res.ok && res.reward) {
             readyDispatchSet.delete(activeId);
+            grantXp(res.reward.kind === 'contest' ? 35 : 25);
             if (res.reward.contest?.ribbonAwarded) soundFx.playRibbon();
             else soundFx.playCoin();
             persist();
@@ -2516,6 +2561,7 @@ export function mountApp(root: HTMLElement): () => void {
         const res = buyGalleryPhoto(state, dogId, photo);
         if (res.ok) {
           soundFx.playPop();
+          grantXp(10);
           persist();
           render();
           triggerCoinPop();
@@ -2648,9 +2694,11 @@ export function mountApp(root: HTMLElement): () => void {
             showToast(res.message ?? 'Dog ate expired food and got sick!', 'error');
           } else if (tick.maturedIds.includes(dogId)) {
             soundFx.playFanfare();
+            grantXp(20);
             showToast(`${res.message} They grew into an adult! 🎉`, 'success');
           } else {
             soundFx.playPop();
+            grantXp(12);
             showToast(res.message ?? 'Used item!', 'success');
           }
           persist();
@@ -2678,6 +2726,7 @@ export function mountApp(root: HTMLElement): () => void {
         const res = buyAccessory(state, accId);
         if (res.ok) {
           soundFx.playRibbon();
+          grantXp(10);
           persist();
           render();
           triggerCoinPop();
@@ -2709,6 +2758,7 @@ export function mountApp(root: HTMLElement): () => void {
         const res = vetCheckup(state, dogId);
         if (res.ok) {
           soundFx.playPop();
+          grantXp(15);
           persist();
           render();
           triggerCoinPop();
@@ -2724,6 +2774,7 @@ export function mountApp(root: HTMLElement): () => void {
         const res = vetTreatDog(state, dogId);
         if (res.ok) {
           soundFx.playFanfare();
+          grantXp(15);
           persist();
           render();
           triggerCoinPop();

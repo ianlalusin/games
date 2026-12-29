@@ -246,4 +246,6 @@ export interface SaveState {
   weeklyTalentShow?: WeeklyTalentShowState;
   inventory?: InventoryItem[];
   ownedAccessories?: string[];
+  ownerXp?: number;
+  ownerLevel?: number;
 }

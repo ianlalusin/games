@@ -9,6 +9,7 @@ import {
   TAIL_STYLES,
   VACCINES,
 } from './data';
+import { getUnlockedBreeds } from './levels';
 import type {
   Dog,
   DogGenes,
@@ -202,7 +203,8 @@ export function createStarterPair(now: number = Date.now()): [Dog, Dog] {
 export function createRescueDog(
   sex: Sex,
   now: number = Date.now(),
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  ownerLevel: number = 1
 ): Dog {
   const rollStat = () => 16 + Math.max(0, Math.min(6, Math.floor(rng() * 7)));
   const stats: DogStats = {
@@ -211,12 +213,14 @@ export function createRescueDog(
     attitude: rollStat(),
     wit: rollStat(),
   };
+  const unlockedPool = getUnlockedBreeds(ownerLevel);
+  const breedPool = unlockedPool.length > 0 ? unlockedPool : COMMON_BREEDS;
 
   return {
     id: makeDogId(now, rng),
     name: generateDogName(rng),
     sex,
-    breed: pickRandom(COMMON_BREEDS, rng),
+    breed: pickRandom(breedPool, rng),
     stage: 'adult',
     generation: 1,
     genes: {

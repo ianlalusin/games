@@ -254,6 +254,23 @@ export const COMMON_BREEDS: string[] = [
   'Dachshund',
 ];
 
+export interface BreedUnlockEntry {
+  breed: string;
+  unlockLevel: number;
+}
+
+export const BREED_UNLOCK_LEVELS: BreedUnlockEntry[] = [
+  ...COMMON_BREEDS.map((breed) => ({ breed, unlockLevel: 1 })),
+  { breed: 'Samoyed', unlockLevel: 2 },
+  { breed: 'Australian Shepherd', unlockLevel: 2 },
+  { breed: 'Border Collie', unlockLevel: 3 },
+  { breed: 'Cavalier King Charles', unlockLevel: 3 },
+  { breed: 'Akita Inu', unlockLevel: 4 },
+  { breed: 'Cocker Spaniel', unlockLevel: 4 },
+  { breed: 'Chow Chow', unlockLevel: 5 },
+  { breed: 'Alaskan Malamute', unlockLevel: 5 },
+];
+
 export const STARTER_DOGS: StarterTemplate[] = [
   // 5 Male Starters
   {
