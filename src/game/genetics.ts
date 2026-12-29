@@ -1,9 +1,11 @@
 import {
   COAT_COLORS,
+  COMMON_BREEDS,
   DOG_NAMES,
   EAR_STYLES,
   EYE_COLORS,
   MARKINGS,
+  STARTER_DOGS,
   TAIL_STYLES,
   VACCINES,
 } from './data';
@@ -13,6 +15,7 @@ import type {
   DogStats,
   Rarity,
   Sex,
+  StarterTemplate,
   StatKey,
   VaccineItem,
 } from './types';
@@ -59,7 +62,7 @@ const GROWTH_DURATIONS_SEC: Record<Rarity, number> = {
   legendary: 70,
 };
 
-const STAT_KEYS: readonly StatKey[] = ['scent', 'strength', 'charm', 'health'];
+const STAT_KEYS: readonly StatKey[] = ['vigor', 'charm', 'attitude', 'wit'];
 
 const VACCINE_MAP: ReadonlyMap<string, VaccineItem> = new Map(
   VACCINES.map((vaccine) => [vaccine.id, vaccine])
@@ -81,9 +84,21 @@ function makeDogId(now: number, rng: () => number): string {
   return `dog-${now}-${suffix}`;
 }
 
+export function mixBreed(breedA: string, breedB: string): string {
+  const a = breedA.trim();
+  const b = breedB.trim();
+  if (!a) return b || 'Mixed Breed';
+  if (!b) return a;
+  if (a.toLowerCase() === b.toLowerCase()) return a;
+  const shortA = a.split(' ')[0];
+  const shortB = b.split(' ')[0];
+  if (shortA.toLowerCase() === shortB.toLowerCase()) return `${a} Mix`;
+  return `${shortA} × ${shortB}`;
+}
+
 export function computeRarity(stats: DogStats, vaccineCount: number): Rarity {
   const totalScore =
-    stats.scent + stats.strength + stats.charm + stats.health + vaccineCount * 10;
+    stats.vigor + stats.charm + stats.attitude + stats.wit + vaccineCount * 10;
 
   if (totalScore >= 280) return 'legendary';
   if (totalScore >= 210) return 'epic';
@@ -95,7 +110,7 @@ export function computeRarity(stats: DogStats, vaccineCount: number): Rarity {
 export function computeSellValue(dog: Dog): number {
   const base = RARITY_SELL_BASE[dog.rarity];
   const statSum =
-    dog.stats.scent + dog.stats.strength + dog.stats.charm + dog.stats.health;
+    dog.stats.vigor + dog.stats.charm + dog.stats.attitude + dog.stats.wit;
   const statFactor = statSum * 0.2;
   const vaccineBonus = dog.vaccines.length * 30;
   const generationBonus = Math.max(0, dog.generation - 1) * 15;
@@ -150,53 +165,38 @@ export function generateDogName(
   return `${base} #${n}`;
 }
 
+export function createDogFromStarter(
+  template: StarterTemplate,
+  customName: string,
+  now: number = Date.now()
+): Dog {
+  const trimmed = customName.trim().slice(0, 20);
+  const finalName = trimmed.length > 0 ? trimmed : template.suggestedName;
+  const stats: DogStats = { ...template.stats };
+  return {
+    id: `${template.id}-${now}`,
+    name: finalName,
+    sex: template.sex,
+    breed: template.breed,
+    stage: 'adult',
+    generation: 1,
+    genes: { ...template.genes },
+    stats,
+    vaccines: [],
+    nutritionBoost: 0,
+    rarity: computeRarity(stats, 0),
+    status: 'idle',
+    ribbons: { fashion: 0, popularity: 0 },
+  };
+}
+
 export function createStarterPair(now: number = Date.now()): [Dog, Dog] {
-  const maleStats: DogStats = { scent: 24, strength: 26, charm: 21, health: 23 };
-  const femaleStats: DogStats = { scent: 22, strength: 20, charm: 26, health: 24 };
-
-  const male: Dog = {
-    id: `starter-male-${now}`,
-    name: 'Barnaby',
-    sex: 'male',
-    stage: 'adult',
-    generation: 1,
-    genes: {
-      coatColor: 'golden',
-      marking: 'tuxedo',
-      earStyle: 'floppy',
-      tailStyle: 'wagging',
-      eyeColor: 'espresso',
-    },
-    stats: maleStats,
-    vaccines: [],
-    nutritionBoost: 0,
-    rarity: computeRarity(maleStats, 0),
-    status: 'idle',
-    ribbons: { fashion: 0, popularity: 0 },
-  };
-
-  const female: Dog = {
-    id: `starter-female-${now}`,
-    name: 'Maple',
-    sex: 'female',
-    stage: 'adult',
-    generation: 1,
-    genes: {
-      coatColor: 'cream',
-      marking: 'spots',
-      earStyle: 'pointy',
-      tailStyle: 'curly',
-      eyeColor: 'amber',
-    },
-    stats: femaleStats,
-    vaccines: [],
-    nutritionBoost: 0,
-    rarity: computeRarity(femaleStats, 0),
-    status: 'idle',
-    ribbons: { fashion: 0, popularity: 0 },
-  };
-
-  return [male, female];
+  const maleTemplate = STARTER_DOGS.find((d) => d.sex === 'male') ?? STARTER_DOGS[0];
+  const femaleTemplate = STARTER_DOGS.find((d) => d.sex === 'female') ?? STARTER_DOGS[5];
+  return [
+    createDogFromStarter(maleTemplate, maleTemplate.suggestedName, now),
+    createDogFromStarter(femaleTemplate, femaleTemplate.suggestedName, now),
+  ];
 }
 
 export function createRescueDog(
@@ -206,16 +206,17 @@ export function createRescueDog(
 ): Dog {
   const rollStat = () => 16 + Math.max(0, Math.min(6, Math.floor(rng() * 7)));
   const stats: DogStats = {
-    scent: rollStat(),
-    strength: rollStat(),
+    vigor: rollStat(),
     charm: rollStat(),
-    health: rollStat(),
+    attitude: rollStat(),
+    wit: rollStat(),
   };
 
   return {
     id: makeDogId(now, rng),
     name: generateDogName(rng),
     sex,
+    breed: pickRandom(COMMON_BREEDS, rng),
     stage: 'adult',
     generation: 1,
     genes: {
@@ -295,10 +296,10 @@ export function breedDogs(
   );
 
   const stats: DogStats = {
-    scent: 10,
-    strength: 10,
+    vigor: 10,
     charm: 10,
-    health: 10,
+    attitude: 10,
+    wit: 10,
   };
 
   for (const key of STAT_KEYS) {
@@ -317,6 +318,7 @@ export function breedDogs(
     id: makeDogId(now, rng),
     name: generateDogName(rng, [mom.name, dad.name]),
     sex: rng() < 0.5 ? 'female' : 'male',
+    breed: mixBreed(mom.breed, dad.breed),
     stage: 'puppy',
     generation: Math.max(mom.generation, dad.generation) + 1,
     parentNames: [mom.name, dad.name],

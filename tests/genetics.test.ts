@@ -24,16 +24,17 @@ import type { Dog, DogStats } from '../src/game/types';
 
 function makeDog(overrides: Partial<Dog> = {}): Dog {
   const stats: DogStats = overrides.stats ?? {
-    scent: 24,
-    strength: 24,
+    wit: 24,
+    vigor: 24,
     charm: 24,
-    health: 24,
+    attitude: 24,
   };
   const vaccines = overrides.vaccines ?? [];
   return {
     id: 'dog-test-1',
     name: 'Biscuit',
     sex: 'male',
+    breed: 'Golden Retriever',
     stage: 'adult',
     generation: 1,
     genes: {
@@ -64,20 +65,20 @@ function makeSequenceRng(values: number[]): () => number {
 
 describe('computeRarity', () => {
   it('applies exact score thresholds including vaccine bonus', () => {
-    expect(computeRarity({ scent: 27, strength: 27, charm: 27, health: 28 }, 0)).toBe('common'); // 109
-    expect(computeRarity({ scent: 27, strength: 28, charm: 27, health: 28 }, 0)).toBe('uncommon'); // 110
-    expect(computeRarity({ scent: 38, strength: 39, charm: 38, health: 39 }, 0)).toBe('uncommon'); // 154
-    expect(computeRarity({ scent: 39, strength: 39, charm: 38, health: 39 }, 0)).toBe('rare'); // 155
-    expect(computeRarity({ scent: 52, strength: 52, charm: 52, health: 53 }, 0)).toBe('rare'); // 209
-    expect(computeRarity({ scent: 52, strength: 53, charm: 52, health: 53 }, 0)).toBe('epic'); // 210
-    expect(computeRarity({ scent: 70, strength: 70, charm: 70, health: 69 }, 0)).toBe('epic'); // 279
-    expect(computeRarity({ scent: 70, strength: 70, charm: 70, health: 70 }, 0)).toBe('legendary'); // 280
+    expect(computeRarity({ wit: 27, vigor: 27, charm: 27, attitude: 28 }, 0)).toBe('common'); // 109
+    expect(computeRarity({ wit: 27, vigor: 28, charm: 27, attitude: 28 }, 0)).toBe('uncommon'); // 110
+    expect(computeRarity({ wit: 38, vigor: 39, charm: 38, attitude: 39 }, 0)).toBe('uncommon'); // 154
+    expect(computeRarity({ wit: 39, vigor: 39, charm: 38, attitude: 39 }, 0)).toBe('rare'); // 155
+    expect(computeRarity({ wit: 52, vigor: 52, charm: 52, attitude: 53 }, 0)).toBe('rare'); // 209
+    expect(computeRarity({ wit: 52, vigor: 53, charm: 52, attitude: 53 }, 0)).toBe('epic'); // 210
+    expect(computeRarity({ wit: 70, vigor: 70, charm: 70, attitude: 69 }, 0)).toBe('epic'); // 279
+    expect(computeRarity({ wit: 70, vigor: 70, charm: 70, attitude: 70 }, 0)).toBe('legendary'); // 280
   });
 
   it('adds +10 per vaccine toward rarity thresholds', () => {
-    expect(computeRarity({ scent: 25, strength: 25, charm: 25, health: 25 }, 0)).toBe('common');
-    expect(computeRarity({ scent: 25, strength: 25, charm: 25, health: 25 }, 1)).toBe('uncommon');
-    expect(computeRarity({ scent: 60, strength: 60, charm: 60, health: 60 }, 4)).toBe('legendary');
+    expect(computeRarity({ wit: 25, vigor: 25, charm: 25, attitude: 25 }, 0)).toBe('common');
+    expect(computeRarity({ wit: 25, vigor: 25, charm: 25, attitude: 25 }, 1)).toBe('uncommon');
+    expect(computeRarity({ wit: 60, vigor: 60, charm: 60, attitude: 60 }, 4)).toBe('legendary');
   });
 });
 
@@ -140,7 +141,7 @@ describe('computeSellValue', () => {
   it('scales with rarity, stats, vaccines, generation, ribbons, and adult stage', () => {
     const lowPuppy = makeDog({
       stage: 'puppy',
-      stats: { scent: 10, strength: 10, charm: 10, health: 10 },
+      stats: { wit: 10, vigor: 10, charm: 10, attitude: 10 },
       rarity: 'common',
     });
     expect(computeSellValue(lowPuppy)).toBeGreaterThanOrEqual(30);
@@ -162,7 +163,7 @@ describe('computeSellValue', () => {
 
     const legendary = makeDog({
       stage: 'adult',
-      stats: { scent: 75, strength: 75, charm: 75, health: 75 },
+      stats: { wit: 75, vigor: 75, charm: 75, attitude: 75 },
       rarity: 'legendary',
     });
     expect(computeSellValue(legendary)).toBeGreaterThan(computeSellValue(baseAdult) * 3);
@@ -209,8 +210,8 @@ describe('createStarterPair and createRescueDog', () => {
 
     for (const dog of [male, female]) {
       for (const val of Object.values(dog.stats)) {
-        expect(val).toBeGreaterThanOrEqual(20);
-        expect(val).toBeLessThanOrEqual(28);
+        expect(val).toBeGreaterThanOrEqual(19);
+        expect(val).toBeLessThanOrEqual(31);
       }
     }
 
@@ -237,7 +238,7 @@ describe('breedDogs', () => {
   it('inherits parent genes without mutation when rng is above mutation cap', () => {
     const mom = makeDog({
       id: 'mom-1',
-      name: 'Maple',
+      name: 'Bella',
       sex: 'female',
       genes: {
         coatColor: 'cream',
@@ -249,7 +250,7 @@ describe('breedDogs', () => {
     });
     const dad = makeDog({
       id: 'dad-1',
-      name: 'Barnaby',
+      name: 'Max',
       sex: 'male',
       genes: {
         coatColor: 'golden',
@@ -267,7 +268,7 @@ describe('breedDogs', () => {
     expect(puppy.stage).toBe('puppy');
     expect(puppy.status).toBe('growing');
     expect(puppy.generation).toBe(2);
-    expect(puppy.parentNames).toEqual(['Maple', 'Barnaby']);
+    expect(puppy.parentNames).toEqual(['Bella', 'Max']);
     expect(puppy.vaccines).toEqual([]);
     expect(puppy.ribbons).toEqual({ fashion: 0, popularity: 0 });
     expect(puppy.name).not.toBe('Maple');
@@ -277,7 +278,7 @@ describe('breedDogs', () => {
 
   it('mutates genes into novel values and respects vaccine rarityLift + 0.35 cap', () => {
     const mom = makeDog({
-      name: 'Maple',
+      name: 'Bella',
       sex: 'female',
       vaccines: ['champion-serum', 'endurance-booster'], // 0.15 + 0.08 = 0.23
       genes: {
@@ -289,7 +290,7 @@ describe('breedDogs', () => {
       },
     });
     const dad = makeDog({
-      name: 'Barnaby',
+      name: 'Max',
       sex: 'male',
       vaccines: ['champion-serum', 'coat-guard'], // 0.15 + 0.05 = 0.20 => total lift 0.43 + 0.10 = 0.53 -> capped 0.35
       genes: {
@@ -326,29 +327,29 @@ describe('breedDogs', () => {
   it('applies stat floor clamp, nutrition cap, vaccine floorBonus, and nutrition carryover', () => {
     const weakMom = makeDog({
       sex: 'female',
-      stats: { scent: 10, strength: 10, charm: 10, health: 10 },
+      stats: { wit: 10, vigor: 10, charm: 10, attitude: 10 },
       nutritionBoost: 0,
     });
     const weakDad = makeDog({
       sex: 'male',
-      stats: { scent: 10, strength: 10, charm: 10, health: 10 },
+      stats: { wit: 10, vigor: 10, charm: 10, attitude: 10 },
       nutritionBoost: 0,
     });
     // rng = 0 gives lowest variance (-3), stats must clamp at 10
     const clamped = breedDogs(weakMom, weakDad, 2000, () => 0);
-    expect(clamped.puppy.stats).toEqual({ scent: 10, strength: 10, charm: 10, health: 10 });
+    expect(clamped.puppy.stats).toEqual({ wit: 10, vigor: 10, charm: 10, attitude: 10 });
 
     const strongMom = makeDog({
       sex: 'female',
       generation: 3,
-      stats: { scent: 40, strength: 40, charm: 40, health: 40 },
+      stats: { wit: 40, vigor: 40, charm: 40, attitude: 40 },
       vaccines: ['champion-serum'], // floorBonus 8
       nutritionBoost: 100,
     });
     const strongDad = makeDog({
       sex: 'male',
       generation: 2,
-      stats: { scent: 40, strength: 40, charm: 40, health: 40 },
+      stats: { wit: 40, vigor: 40, charm: 40, attitude: 40 },
       vaccines: ['puppy-shield'], // floorBonus 3 -> total 11 -> * 0.5 = 5.5
       nutritionBoost: 100, // (100+100)*0.25 = 50 -> capped at 12
     });
@@ -357,7 +358,7 @@ describe('breedDogs', () => {
     const boosted = breedDogs(strongMom, strongDad, 2000, () => 0.999);
     expect(boosted.puppy.generation).toBe(4);
     expect(boosted.puppy.nutritionBoost).toBe(20); // round(200 * 0.1)
-    expect(boosted.puppy.stats).toEqual({ scent: 66, strength: 66, charm: 66, health: 66 });
+    expect(boosted.puppy.stats).toEqual({ wit: 66, vigor: 66, charm: 66, attitude: 66 });
     expect(boosted.puppy.rarity).toBe('epic'); // 66 * 4 = 264 -> epic
   });
 });

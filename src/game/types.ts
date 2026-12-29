@@ -2,7 +2,7 @@ export type Sex = 'male' | 'female';
 export type LifeStage = 'puppy' | 'adult';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 export type DogStatus = 'idle' | 'breeding' | 'cooldown' | 'growing' | 'on_job';
-export type StatKey = 'scent' | 'strength' | 'charm' | 'health';
+export type StatKey = 'vigor' | 'charm' | 'attitude' | 'wit';
 
 export type CoatColor =
   | 'cream'
@@ -27,16 +27,27 @@ export interface DogGenes {
 }
 
 export interface DogStats {
-  scent: number;
-  strength: number;
+  vigor: number;
   charm: number;
-  health: number;
+  attitude: number;
+  wit: number;
+}
+
+export interface StarterTemplate {
+  id: string;
+  suggestedName: string;
+  sex: Sex;
+  breed: string;
+  tagline: string;
+  genes: DogGenes;
+  stats: DogStats;
 }
 
 export interface Dog {
   id: string;
   name: string;
   sex: Sex;
+  breed: string;
   stage: LifeStage;
   generation: number;
   parentNames?: [string, string];
@@ -148,6 +159,7 @@ export interface SaveState {
     contestsWon: number;
     totalEarned: number;
   };
+  starterChosen: boolean;
   onboardingDone: boolean;
   muted: boolean;
 }

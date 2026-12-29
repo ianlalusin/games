@@ -35,16 +35,17 @@ import type { Dog, DogStats, SaveState } from '../src/game/types';
 
 function makeDog(overrides: Partial<Dog> = {}): Dog {
   const stats: DogStats = overrides.stats ?? {
-    scent: 24,
-    strength: 24,
+    wit: 24,
+    vigor: 24,
     charm: 24,
-    health: 24,
+    attitude: 24,
   };
   const vaccines = overrides.vaccines ?? [];
   return {
     id: 'dog-1',
     name: 'Biscuit',
     sex: 'male',
+    breed: 'Golden Retriever',
     stage: 'adult',
     generation: 1,
     genes: {
@@ -82,6 +83,7 @@ function makeState(overrides: Partial<SaveState> = {}): SaveState {
       contestsWon: 0,
       totalEarned: 0,
     },
+    starterChosen: true,
     onboardingDone: false,
     muted: false,
     ...overrides,
@@ -96,7 +98,7 @@ describe('applyFood', () => {
       stage: 'puppy',
       status: 'growing',
       readyAt: 30_000,
-      stats: { scent: 25, strength: 25, charm: 25, health: 25 },
+      stats: { wit: 25, vigor: 25, charm: 25, attitude: 25 },
       nutritionBoost: 0,
     });
     const state = makeState({ coins: 300, dogs: [puppy] });
@@ -105,7 +107,7 @@ describe('applyFood', () => {
     const res = applyFood(state, puppy.id, truffle.id);
     expect(res.ok).toBe(true);
     expect(state.coins).toBe(300 - truffle.cost);
-    expect(puppy.stats).toEqual({ scent: 31, strength: 31, charm: 31, health: 31 });
+    expect(puppy.stats).toEqual({ wit: 31, vigor: 31, charm: 31, attitude: 31 });
     expect(puppy.nutritionBoost).toBe(truffle.nutritionGain);
     expect(puppy.rarity).toBe('uncommon'); // 124 >= 110
 
@@ -115,7 +117,7 @@ describe('applyFood', () => {
     expect(puppy.status).toBe('idle');
     expect(puppy.readyAt).toBeUndefined();
     expect(puppy.nutritionBoost).toBe(truffle.nutritionGain);
-    expect(puppy.stats).toEqual({ scent: 31, strength: 31, charm: 31, health: 31 });
+    expect(puppy.stats).toEqual({ wit: 31, vigor: 31, charm: 31, attitude: 31 });
   });
 
   it('rejects insufficient coins or invalid targets without mutating state', () => {
@@ -144,7 +146,7 @@ describe('applyVaccine', () => {
       stage: 'puppy',
       status: 'growing',
       readyAt: 50_000,
-      stats: { scent: 25, strength: 25, charm: 25, health: 25 },
+      stats: { wit: 25, vigor: 25, charm: 25, attitude: 25 },
     });
     const state = makeState({ coins: 500, dogs: [puppy] });
     const shield = VACCINES.find((v) => v.id === 'puppy-shield')!;
@@ -153,7 +155,7 @@ describe('applyVaccine', () => {
     expect(first.ok).toBe(true);
     expect(state.coins).toBe(500 - shield.cost);
     expect(puppy.vaccines).toEqual([shield.id]);
-    expect(puppy.stats.health).toBe(25 + (shield.stats.health ?? 0));
+    expect(puppy.stats.attitude).toBe(25 + (shield.stats.attitude ?? 0));
     expect(puppy.rarity).toBe('uncommon'); // 106 + 10 = 116
 
     const snapshot = structuredClone(state);
@@ -232,7 +234,7 @@ describe('breeding flow', () => {
     const rareFemale = makeDog({
       id: 'rare-f',
       sex: 'female',
-      stats: { scent: 40, strength: 40, charm: 40, health: 40 },
+      stats: { wit: 40, vigor: 40, charm: 40, attitude: 40 },
       rarity: 'rare',
     });
     const poorState = makeState({ coins: 10, dogs: [male, rareFemale] });
@@ -298,16 +300,16 @@ describe('dispatches and contest scoring', () => {
     const popularity = DISPATCHES.find((d) => d.id === 'popularity-contest')!;
 
     const baseDog = makeDog({
-      stats: { scent: 20, strength: 20, charm: 20, health: 20 },
+      stats: { wit: 20, vigor: 20, charm: 20, attitude: 20 },
       rarity: 'common',
     });
     const vaxDog = makeDog({
-      stats: { scent: 20, strength: 20, charm: 20, health: 20 },
+      stats: { wit: 20, vigor: 20, charm: 20, attitude: 20 },
       vaccines: ['puppy-shield', 'coat-guard'],
       rarity: 'common',
     });
     const epicShowDog = makeDog({
-      stats: { scent: 20, strength: 20, charm: 60, health: 50 },
+      stats: { wit: 20, vigor: 20, charm: 60, attitude: 50 },
       vaccines: ['puppy-shield', 'coat-guard'],
       rarity: 'epic',
       generation: 4,
@@ -327,12 +329,12 @@ describe('dispatches and contest scoring', () => {
     expect(fashionHigh.stars).toBe(5);
 
     const popNoPrestige = getJobMatchRating(
-      makeDog({ stats: { scent: 20, strength: 20, charm: 40, health: 40 }, generation: 1 }),
+      makeDog({ stats: { wit: 20, vigor: 20, charm: 40, attitude: 40 }, generation: 1 }),
       popularity
     );
     const popPrestiged = getJobMatchRating(
       makeDog({
-        stats: { scent: 20, strength: 20, charm: 40, health: 40 },
+        stats: { wit: 20, vigor: 20, charm: 40, attitude: 40 },
         generation: 4,
         ribbons: { fashion: 2, popularity: 2 },
       }),
@@ -403,7 +405,7 @@ describe('dispatches and contest scoring', () => {
     const starDog = makeDog({
       id: 'star-dog',
       name: 'Waffles',
-      stats: { scent: 40, strength: 40, charm: 75, health: 70 },
+      stats: { wit: 40, vigor: 40, charm: 75, attitude: 70 },
       vaccines: ['puppy-shield', 'coat-guard', 'champion-serum'],
       rarity: 'legendary',
       generation: 3,
@@ -411,7 +413,7 @@ describe('dispatches and contest scoring', () => {
     const weakDog = makeDog({
       id: 'weak-dog',
       name: 'Pebble',
-      stats: { scent: 12, strength: 12, charm: 12, health: 12 },
+      stats: { wit: 12, vigor: 12, charm: 12, attitude: 12 },
       rarity: 'common',
     });
     const state = makeState({ dogs: [starDog, weakDog] });
@@ -486,7 +488,7 @@ describe('kennel upgrades, selling, warnings, and adoption', () => {
       id: 'rare-1',
       name: 'Daisy',
       sex: 'male',
-      stats: { scent: 45, strength: 45, charm: 45, health: 45 },
+      stats: { wit: 45, vigor: 45, charm: 45, attitude: 45 },
       rarity: 'rare',
     });
     const state = makeState({ dogs: [male, extraMale, female, rareDog] });

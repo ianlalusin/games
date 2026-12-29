@@ -4,6 +4,7 @@ import {
   KENNEL_TIERS,
   KENNEL_UPGRADE_COSTS,
   RESCUE_ADOPT_COST,
+  STARTER_DOGS,
   VACCINES,
 } from './data';
 import {
@@ -13,6 +14,7 @@ import {
   computeCooldownDurationSec,
   computeRarity,
   computeSellValue,
+  createDogFromStarter,
   createRescueDog,
 } from './genetics';
 import type {
@@ -34,7 +36,7 @@ export interface ActionResult {
   message?: string;
 }
 
-const STAT_KEYS: readonly StatKey[] = ['scent', 'strength', 'charm', 'health'];
+const STAT_KEYS: readonly StatKey[] = ['vigor', 'charm', 'attitude', 'wit'];
 
 const FASHION_RARITY_BONUS: Record<Rarity, number> = {
   common: 0,
@@ -89,6 +91,31 @@ function getStarsForScore(score: number): 1 | 2 | 3 | 4 | 5 {
   if (score >= 40) return 3;
   if (score >= 22) return 2;
   return 1;
+}
+
+export function chooseStarterDog(
+  state: SaveState,
+  starterId: string,
+  customName: string,
+  now: number = Date.now()
+): ActionResult & { dog?: Dog } {
+  if (state.starterChosen) {
+    return { ok: false, error: 'You have already chosen your free starter dog.' };
+  }
+
+  const template = STARTER_DOGS.find((s) => s.id === starterId);
+  if (!template) {
+    return { ok: false, error: 'Starter dog not found.' };
+  }
+
+  const dog = createDogFromStarter(template, customName, now);
+  state.dogs.push(dog);
+  state.starterChosen = true;
+  return {
+    ok: true,
+    dog,
+    message: `Welcome home, ${dog.name} the ${dog.breed}!`,
+  };
 }
 
 export function applyFood(state: SaveState, dogId: string, foodId: string): ActionResult {

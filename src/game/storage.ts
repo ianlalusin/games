@@ -1,9 +1,8 @@
 import { KENNEL_TIERS } from './data';
-import { createStarterPair } from './genetics';
 import type { SaveState } from './types';
 
-export const STORAGE_KEY = 'pawline_kennel_save_v1';
-export const SAVE_VERSION = 1;
+export const STORAGE_KEY = 'pawline_kennel_save_v2';
+export const SAVE_VERSION = 2;
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -35,13 +34,13 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-export function createInitialState(now: number = Date.now()): SaveState {
+export function createInitialState(_now: number = Date.now()): SaveState {
   return {
     version: SAVE_VERSION,
     coins: 150,
     kennelLevel: 0,
     kennelCapacity: KENNEL_TIERS[0],
-    dogs: createStarterPair(now),
+    dogs: [],
     activeBreedings: [],
     activeDispatches: [],
     bonusCooldowns: {},
@@ -52,6 +51,7 @@ export function createInitialState(now: number = Date.now()): SaveState {
       contestsWon: 0,
       totalEarned: 0,
     },
+    starterChosen: false,
     onboardingDone: false,
     muted: false,
   };
@@ -122,6 +122,10 @@ export function loadState(storage?: StorageLike, now: number = Date.now()): Save
         totalEarned:
           typeof rawStats.totalEarned === 'number' ? rawStats.totalEarned : 0,
       },
+      starterChosen:
+        typeof parsed.starterChosen === 'boolean'
+          ? parsed.starterChosen
+          : (parsed.dogs as unknown[]).length > 0,
       onboardingDone:
         typeof parsed.onboardingDone === 'boolean'
           ? parsed.onboardingDone

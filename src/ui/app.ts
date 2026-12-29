@@ -6,12 +6,14 @@ import {
   KENNEL_TIERS,
   KENNEL_UPGRADE_COSTS,
   RESCUE_ADOPT_COST,
+  STARTER_DOGS,
   VACCINES,
 } from '../game/data';
 import {
   adoptDog,
   applyFood,
   applyVaccine,
+  chooseStarterDog,
   collectDispatch,
   completeBreeding,
   getJobMatchRating,
@@ -41,6 +43,7 @@ import type {
   Placement,
   Rarity,
   SaveState,
+  Sex,
   StatKey,
 } from '../game/types';
 import { renderDogSvg } from './dogSvg';
@@ -84,10 +87,10 @@ const RARITY_LABEL: Record<Rarity, string> = {
 };
 
 const STAT_META: Array<{ key: StatKey; label: string; short: string }> = [
-  { key: 'scent', label: 'Scent', short: 'SCN' },
-  { key: 'strength', label: 'Strength', short: 'STR' },
+  { key: 'vigor', label: 'Vigor', short: 'VIG' },
   { key: 'charm', label: 'Charm', short: 'CHM' },
-  { key: 'health', label: 'Health', short: 'HLT' },
+  { key: 'attitude', label: 'Attitude', short: 'ATT' },
+  { key: 'wit', label: 'Wit', short: 'WIT' },
 ];
 
 const GENE_LABELS: Record<keyof DogGenes, string> = {
@@ -167,6 +170,12 @@ export function mountApp(root: HTMLElement): () => void {
   let modal: ModalState = { type: 'none' };
   let selectedMaleId: string | null = null;
   let selectedFemaleId: string | null = null;
+  let starterSex: Sex = 'male';
+  let selectedStarterId: string =
+    STARTER_DOGS.find((d) => d.sex === 'male')?.id ?? STARTER_DOGS[0].id;
+  let starterName: string =
+    STARTER_DOGS.find((d) => d.sex === 'male')?.suggestedName ?? 'Max';
+  let starterNameDirty = false;
   let lastCoins = state.coins;
   let coinPopTimer: number | null = null;
   let highlightExpand = false;
@@ -541,6 +550,7 @@ export function mountApp(root: HTMLElement): () => void {
                   <h3 class="dog-name">${escapeHtml(dog.name)}</h3>
                   <span class="sex-icon ${sexClass}" title="${dog.sex}">${sexSymbol}</span>
                 </div>
+                <div class="dog-breed-line">${escapeHtml(dog.breed)}</div>
                 <div class="badge-row">
                   <span class="badge rarity-${dog.rarity}">${RARITY_LABEL[dog.rarity]}</span>
                   <span class="badge badge-stage-${dog.stage}">${dog.stage === 'puppy' ? 'Puppy' : 'Adult'}</span>
@@ -643,13 +653,17 @@ export function mountApp(root: HTMLElement): () => void {
           >
             ${renderDogSvg(d, { size: 68 })}
             <strong style="font-size:0.82rem;">${escapeHtml(d.name)} <span class="sex-male">♂</span></strong>
+            <span class="pick-breed">${escapeHtml(d.breed)}</span>
             <span class="badge rarity-${d.rarity}">${RARITY_LABEL[d.rarity]}</span>
             <span style="font-size:0.7rem;color:var(--ink-muted);">Gen ${d.generation}</span>
           </button>
         `
           )
           .join('')
-      : `<p class="section-subtitle">No idle adult males right now. Wait for cooldowns or adopt one in Shop.</p>`;
+      : `<div class="mate-nudge">
+           <p class="section-subtitle">No idle adult males yet. Adopt a male mate in the Shop (${RESCUE_ADOPT_COST} coins)!</p>
+           <button type="button" class="btn btn-sm btn-amber" data-action="tab" data-tab="shop">Adopt Mate in Shop</button>
+         </div>`;
 
     const femalePicker = idleFemales.length
       ? idleFemales
@@ -663,13 +677,17 @@ export function mountApp(root: HTMLElement): () => void {
           >
             ${renderDogSvg(d, { size: 68 })}
             <strong style="font-size:0.82rem;">${escapeHtml(d.name)} <span class="sex-female">♀</span></strong>
+            <span class="pick-breed">${escapeHtml(d.breed)}</span>
             <span class="badge rarity-${d.rarity}">${RARITY_LABEL[d.rarity]}</span>
             <span style="font-size:0.7rem;color:var(--ink-muted);">Gen ${d.generation}</span>
           </button>
         `
           )
           .join('')
-      : `<p class="section-subtitle">No idle adult females right now. Wait for cooldowns or adopt one in Shop.</p>`;
+      : `<div class="mate-nudge">
+           <p class="section-subtitle">No idle adult females yet. Adopt a female mate in the Shop (${RESCUE_ADOPT_COST} coins)!</p>
+           <button type="button" class="btn btn-sm btn-amber" data-action="tab" data-tab="shop">Adopt Mate in Shop</button>
+         </div>`;
 
     const activeCards = state.activeBreedings
       .map((b) => {
@@ -1293,7 +1311,132 @@ export function mountApp(root: HTMLElement): () => void {
     return '';
   }
 
+  function renderStarterScreen(): string {
+    const options = STARTER_DOGS.filter((d) => d.sex === starterSex);
+    const selected =
+      options.find((d) => d.id === selectedStarterId) ?? options[0];
+    if (selected && selected.id !== selectedStarterId) {
+      selectedStarterId = selected.id;
+      if (!starterNameDirty) starterName = selected.suggestedName;
+    }
+
+    const cards = options
+      .map((tpl) => {
+        const previewDog: Dog = {
+          id: tpl.id,
+          name: tpl.suggestedName,
+          sex: tpl.sex,
+          breed: tpl.breed,
+          stage: 'adult',
+          generation: 1,
+          genes: tpl.genes,
+          stats: tpl.stats,
+          vaccines: [],
+          nutritionBoost: 0,
+          rarity: 'common',
+          status: 'idle',
+          ribbons: { fashion: 0, popularity: 0 },
+        };
+        const isSelected = tpl.id === selected.id;
+        return `
+          <button
+            type="button"
+            class="starter-card ${isSelected ? 'is-selected' : ''}"
+            data-action="starter-select"
+            data-starter-id="${escapeHtml(tpl.id)}"
+            aria-pressed="${isSelected}"
+          >
+            <div class="starter-card-top">
+              <div class="dog-portrait starter-portrait">
+                ${renderDogSvg(previewDog, { size: 90, showBadge: false })}
+              </div>
+              <div class="starter-info">
+                <div class="starter-breed-row">
+                  <strong class="starter-breed">${escapeHtml(tpl.breed)}</strong>
+                  <span class="sex-icon ${tpl.sex === 'male' ? 'sex-male' : 'sex-female'}">${tpl.sex === 'male' ? '♂' : '♀'}</span>
+                </div>
+                <p class="starter-tagline">${escapeHtml(tpl.tagline)}</p>
+              </div>
+            </div>
+            ${renderStatBars(previewDog)}
+          </button>
+        `;
+      })
+      .join('');
+
+    return `
+      <div class="app-shell starter-shell">
+        <header class="starter-header">
+          <div class="brand-mark starter-brand">
+            <span class="brand-logo" aria-hidden="true">🐾</span>
+            <div>
+              <h1 class="brand-title">Pawline Kennel</h1>
+              <p class="brand-sub">Choose your FREE first dog &amp; give them a name</p>
+            </div>
+          </div>
+          <div class="starter-sex-toggle" role="tablist" aria-label="Choose dog sex">
+            <button
+              type="button"
+              class="starter-sex-btn ${starterSex === 'male' ? 'is-active' : ''}"
+              data-action="starter-sex"
+              data-sex="male"
+            >
+              ♂ Males (5 Breeds)
+            </button>
+            <button
+              type="button"
+              class="starter-sex-btn ${starterSex === 'female' ? 'is-active' : ''}"
+              data-action="starter-sex"
+              data-sex="female"
+            >
+              ♀ Females (5 Breeds)
+            </button>
+          </div>
+        </header>
+
+        <main class="starter-main">
+          <div class="starter-grid">
+            ${cards}
+          </div>
+        </main>
+
+        <footer class="starter-footer">
+          <div class="starter-footer-inner">
+            <div class="starter-name-group">
+              <label for="starter-name-input" class="starter-name-label">
+                Name your <strong>${escapeHtml(selected.breed)}</strong>
+              </label>
+              <input
+                id="starter-name-input"
+                type="text"
+                class="starter-name-input"
+                maxlength="20"
+                value="${escapeHtml(starterName)}"
+                placeholder="${escapeHtml(selected.suggestedName)}"
+                data-starter-name-input
+              />
+            </div>
+            <button
+              type="button"
+              class="btn btn-primary btn-lg starter-confirm-btn"
+              data-action="starter-confirm"
+            >
+              🐾 Adopt FREE Starter
+            </button>
+          </div>
+        </footer>
+        <div class="toast-container" data-toast-container></div>
+      </div>
+    `;
+  }
+
   function render(): void {
+    if (!state.starterChosen) {
+      root.innerHTML = renderStarterScreen();
+      renderToasts();
+      return;
+    }
+
     const content =
       activeTab === 'kennel'
         ? renderKennelTab()
@@ -1395,6 +1538,46 @@ export function mountApp(root: HTMLElement): () => void {
     if (busyAction) return;
 
     switch (action) {
+      case 'starter-sex': {
+        const nextSex = target.dataset.sex as Sex | undefined;
+        if (nextSex === 'male' || nextSex === 'female') {
+          soundFx.playPop();
+          starterSex = nextSex;
+          const first = STARTER_DOGS.find((d) => d.sex === nextSex);
+          if (first) {
+            selectedStarterId = first.id;
+            if (!starterNameDirty) starterName = first.suggestedName;
+          }
+          render();
+        }
+        break;
+      }
+      case 'starter-select': {
+        const id = target.dataset.starterId;
+        const tpl = STARTER_DOGS.find((d) => d.id === id);
+        if (tpl) {
+          soundFx.playPop();
+          selectedStarterId = tpl.id;
+          if (!starterNameDirty) starterName = tpl.suggestedName;
+          render();
+        }
+        break;
+      }
+      case 'starter-confirm': {
+        const inputEl = root.querySelector<HTMLInputElement>('[data-starter-name-input]');
+        const rawName = inputEl ? inputEl.value : starterName;
+        const res = chooseStarterDog(state, selectedStarterId, rawName, Date.now());
+        if (res.ok) {
+          soundFx.playFanfare();
+          activeTab = 'kennel';
+          persist();
+          render();
+          showToast(res.message ?? 'Welcome to Pawline Kennel!', 'success');
+        } else {
+          showToast(res.error ?? 'Could not adopt starter dog.', 'error');
+        }
+        break;
+      }
       case 'tab': {
         const nextTab = target.dataset.tab as TabId | undefined;
         if (nextTab) {
@@ -1446,6 +1629,12 @@ export function mountApp(root: HTMLElement): () => void {
         soundFx.playBark();
         modal = { type: 'none' };
         activeTab = 'kennel';
+        starterSex = 'male';
+        selectedStarterId =
+          STARTER_DOGS.find((d) => d.sex === 'male')?.id ?? STARTER_DOGS[0].id;
+        starterName =
+          STARTER_DOGS.find((d) => d.sex === 'male')?.suggestedName ?? 'Max';
+        starterNameDirty = false;
         lastCoins = state.coins;
         snapshotReadyIds();
         persist();
@@ -1885,11 +2074,19 @@ export function mountApp(root: HTMLElement): () => void {
     refreshLiveTimers(now);
   }, 1000);
 
+  const onInput = (event: Event): void => {
+    const el = event.target as HTMLInputElement | null;
+    if (!el || !el.hasAttribute('data-starter-name-input')) return;
+    starterName = el.value;
+    starterNameDirty = el.value.trim().length > 0;
+  };
+
   const cleanup = (): void => {
     window.clearInterval(ticker);
     if (coinPopTimer !== null) window.clearTimeout(coinPopTimer);
     root.removeEventListener('click', onClick);
     root.removeEventListener('change', onChange);
+    root.removeEventListener('input', onInput);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('beforeunload', cleanup);
     ads.notifyGameplayStop();
@@ -1897,6 +2094,7 @@ export function mountApp(root: HTMLElement): () => void {
 
   root.addEventListener('click', onClick);
   root.addEventListener('change', onChange);
+  root.addEventListener('input', onInput);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('beforeunload', cleanup);
 

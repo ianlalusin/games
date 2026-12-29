@@ -28,18 +28,18 @@ function createMemoryStorage(initial: Record<string, string> = {}): StorageLike 
 }
 
 describe('storage', () => {
-  it('createInitialState builds a valid v1 save with starter pair and 150 coins', () => {
+  it('createInitialState builds a valid v2 save awaiting starter choice with 150 coins', () => {
     const now = 1_700_000_000_000;
     const state = createInitialState(now);
 
     expect(state.version).toBe(SAVE_VERSION);
-    expect(state.version).toBe(1);
+    expect(state.version).toBe(2);
     expect(state.coins).toBe(150);
     expect(state.kennelLevel).toBe(0);
     expect(state.kennelCapacity).toBe(KENNEL_TIERS[0]);
     expect(state.kennelCapacity).toBe(4);
-    expect(state.dogs).toHaveLength(2);
-    expect(state.dogs.map((d) => d.sex).sort()).toEqual(['female', 'male']);
+    expect(state.dogs).toHaveLength(0);
+    expect(state.starterChosen).toBe(false);
     expect(state.activeBreedings).toEqual([]);
     expect(state.activeDispatches).toEqual([]);
     expect(state.bonusCooldowns).toEqual({});
