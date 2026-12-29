@@ -497,15 +497,30 @@ export function mountApp(root: HTMLElement): () => void {
 
   function renderOnboardingBanner(): string {
     if (state.onboardingDone) return '';
+    if (state.dogs.length < 2) {
+      return `
+        <div class="onboarding-banner" role="region" aria-label="Getting started">
+          <div class="onboarding-text">
+            <span aria-hidden="true">✨</span>
+            <span>Welcome! <strong>1.</strong> Play &amp; pet your dog · <strong>2.</strong> Do a first Job/Show · <strong>3.</strong> Adopt a mate (${RESCUE_ADOPT_COST}c) to breed puppies!</span>
+          </div>
+          <div class="onboarding-actions">
+            <button type="button" class="btn btn-sm btn-secondary" data-action="tab" data-tab="play">🎾 Play</button>
+            <button type="button" class="btn btn-sm btn-amber" data-action="tab" data-tab="jobs">🏆 Jobs &amp; Shows</button>
+            <button type="button" class="btn btn-sm btn-primary" data-action="tab" data-tab="shop">🛍️ Shop</button>
+          </div>
+        </div>
+      `;
+    }
     return `
       <div class="onboarding-banner" role="region" aria-label="Getting started">
         <div class="onboarding-text">
           <span aria-hidden="true">✨</span>
-          <span>Welcome to Pawline! Start by breeding your pair or sending a dog to a job.</span>
+          <span>Great pack! Breed your pair for a Gen-2 puppy or send a dog to Gala Night!</span>
         </div>
         <div class="onboarding-actions">
-          <button type="button" class="btn btn-sm btn-primary" data-action="tab" data-tab="breed">Breed Pair</button>
-          <button type="button" class="btn btn-sm btn-amber" data-action="tab" data-tab="jobs">Jobs &amp; Shows</button>
+          <button type="button" class="btn btn-sm btn-primary" data-action="tab" data-tab="breed">💕 Breed Pair</button>
+          <button type="button" class="btn btn-sm btn-amber" data-action="tab" data-tab="jobs">🏆 Jobs &amp; Shows</button>
         </div>
       </div>
     `;
@@ -1230,7 +1245,7 @@ export function mountApp(root: HTMLElement): () => void {
               <p class="section-subtitle">Hosted once every 7 days! Enter an adult dog who knows at least 1 trick from the Playroom for huge prizes &amp; ribbons.</p>
             </div>
             <div class="weekly-timer-pill">
-              ${weeklyOpen ? '<strong>OPEN NOW!</strong>' : `<span>Next show:</span><strong>${formatLongDuration(weeklyRemain)}</strong>`}
+              ${weeklyOpen ? '<strong>OPEN NOW!</strong>' : `<span>Next show:</span><strong data-weekly-timer data-ends-at="${weeklyNext}">${formatLongDuration(weeklyRemain)}</strong>`}
             </div>
           </div>
           ${
@@ -1311,7 +1326,7 @@ export function mountApp(root: HTMLElement): () => void {
               <div class="inv-row ${expired ? 'is-expired' : ''}">
                 <div class="inv-info">
                   <strong>${def.icon} ${escapeHtml(def.name)}</strong>
-                  <span class="inv-expiry ${expired ? 'is-expired' : ''}">
+                  <span class="inv-expiry ${expired ? 'is-expired' : ''}" data-inv-expiry="${escapeHtml(entry.id)}" data-ends-at="${entry.expiresAt ?? 0}">
                     ${expired ? '⚠️ EXPIRED — unsafe to eat!' : `Fresh · ${formatLongDuration(remainMs)} left`}
                   </span>
                 </div>
@@ -1632,34 +1647,46 @@ export function mountApp(root: HTMLElement): () => void {
             </div>
 
             <div class="modal-section">
-              <strong style="font-size:0.86rem;">Feed Treat</strong>
-              ${FOODS.map(
-                (f) => `
-                <div class="modal-list-row">
-                  <div class="modal-list-info">
-                    <strong>${f.icon} ${escapeHtml(f.name)}</strong>
-                    <span>+${f.nutritionGain} Nutrition · ${Object.entries(f.stats).map(([k, v]) => `+${v} ${titleCase(k)}`).join(', ')}</span>
-                  </div>
-                  <button type="button" class="btn btn-sm btn-primary" data-action="modal-feed" data-dog-id="${escapeHtml(dog.id)}" data-food-id="${escapeHtml(f.id)}" ${state.coins < f.cost ? 'disabled' : ''}>🪙 ${f.cost}</button>
-                </div>
-              `
-              ).join('')}
-            </div>
-
-            <div class="modal-section">
-              <strong style="font-size:0.86rem;">Vaccines (${dog.vaccines.length}/4)</strong>
-              ${VACCINES.map((v) => {
-                const owned = dog.vaccines.includes(v.id);
-                return `
-                  <div class="modal-list-row">
-                    <div class="modal-list-info">
-                      <strong>${v.icon} ${escapeHtml(v.name)} ${owned ? '✓' : ''}</strong>
-                      <span>Tier ${v.tier} · +${Math.round(v.rarityLift * 100)}% Rare Lift</span>
-                    </div>
-                    <button type="button" class="btn btn-sm ${owned ? 'btn-secondary' : 'btn-primary'}" data-action="modal-vaccine" data-dog-id="${escapeHtml(dog.id)}" data-vaccine-id="${escapeHtml(v.id)}" ${owned || state.coins < v.cost ? 'disabled' : ''}>${owned ? 'Owned' : `🪙 ${v.cost}`}</button>
-                  </div>
-                `;
-              }).join('')}
+              <div class="status-row" style="margin-bottom:6px;">
+                <strong style="font-size:0.86rem;">🎒 Feed &amp; Vaccinate from Inventory (${(state.inventory ?? []).length})</strong>
+                <button type="button" class="btn btn-sm btn-secondary" data-action="tab" data-tab="shop">Buy in Shop</button>
+              </div>
+              ${(() => {
+                const nowMs = Date.now();
+                const items = state.inventory ?? [];
+                if (items.length === 0) {
+                  return `<p class="section-subtitle" style="margin:2px 0 0;">Your inventory is empty. Buy foods &amp; vaccines in the Shop first!</p>`;
+                }
+                return items
+                  .map((entry) => {
+                    const expired = isInventoryItemExpired(entry, nowMs);
+                    const remainMs = Math.max(0, (entry.expiresAt ?? nowMs) - nowMs);
+                    const def =
+                      entry.kind === 'food'
+                        ? FOODS.find((f) => f.id === entry.itemId)
+                        : VACCINES.find((v) => v.id === entry.itemId);
+                    if (!def) return '';
+                    const already =
+                      entry.kind === 'vaccine' && dog.vaccines.includes(entry.itemId);
+                    return `
+                      <div class="modal-list-row ${expired ? 'is-expired' : ''}">
+                        <div class="modal-list-info">
+                          <strong>${def.icon} ${escapeHtml(def.name)}</strong>
+                          <span data-inv-expiry="${escapeHtml(entry.id)}" data-ends-at="${entry.expiresAt ?? 0}" class="${expired ? 'inv-expiry is-expired' : ''}">
+                            ${expired ? '⚠️ EXPIRED — unsafe!' : `Fresh · ${formatLongDuration(remainMs)} left`}
+                          </span>
+                        </div>
+                        <div style="display:flex;gap:6px;">
+                          <button type="button" class="btn btn-sm ${expired && entry.kind === 'food' ? 'btn-coral' : 'btn-primary'}" data-action="use-inv" data-entry-id="${escapeHtml(entry.id)}" data-dog-id="${escapeHtml(dog.id)}" ${already || (expired && entry.kind === 'vaccine') ? 'disabled' : ''}>
+                            ${already ? 'Owned' : entry.kind === 'food' ? 'Feed' : 'Vaccinate'}
+                          </button>
+                          <button type="button" class="btn btn-sm btn-secondary" data-action="discard-inv" data-entry-id="${escapeHtml(entry.id)}" title="Discard">🗑️</button>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join('');
+              })()}
             </div>
 
             ${
@@ -1837,6 +1864,14 @@ export function mountApp(root: HTMLElement): () => void {
                 <div style="font-size:1.7rem;font-weight:900;color:#6b430a;">🪙 +${reward.coins}</div>
                 ${reward.doubled ? `<span class="badge rarity-uncommon">2× Bonus Applied!</span>` : ''}
               </div>
+              ${
+                state.dogs.length === 1
+                  ? `<div class="sell-warning" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#edf7ee;border-color:#b7dec0;color:#2f6838;">
+                      <span>💤 ${escapeHtml(reward.dogName)} is taking a cozy 10× nap! Adopt a 2nd dog (${RESCUE_ADOPT_COST}c) so someone's always ready to play.</span>
+                      <button type="button" class="btn btn-sm btn-primary" data-action="tab" data-tab="shop">Go to Shop</button>
+                    </div>`
+                  : ''
+              }
               ${
                 reward.photoOffers && reward.photoOffers.length > 0
                   ? (() => {
@@ -2237,6 +2272,44 @@ export function mountApp(root: HTMLElement): () => void {
         }
       }
     });
+
+    root.querySelectorAll<HTMLElement>('[data-interact-cd]').forEach((el) => {
+      const endsAt = Number(el.dataset.endsAt ?? 0);
+      if (!Number.isFinite(endsAt) || endsAt <= 0) return;
+      const remain = Math.max(0, endsAt - now);
+      if (remain > 0) {
+        el.textContent = `Rest ${formatLongDuration(remain)}`;
+      } else {
+        const card = el.closest<HTMLButtonElement>('button[data-interact-id]');
+        if (card) {
+          card.classList.remove('is-cooldown');
+          const actId = card.dataset.interactId as InteractAction | undefined;
+          const actDef = INTERACT_ACTIONS.find((a) => a.id === actId);
+          if (actDef && state.coins >= actDef.cost) card.disabled = false;
+          el.textContent = actDef ? `Ready (${Math.round(actDef.cooldownSec / 60)}m cd)` : 'Ready!';
+        }
+      }
+    });
+
+    root.querySelectorAll<HTMLElement>('[data-inv-expiry]').forEach((el) => {
+      const endsAt = Number(el.dataset.endsAt ?? 0);
+      if (!Number.isFinite(endsAt) || endsAt <= 0) return;
+      const remain = Math.max(0, endsAt - now);
+      if (remain > 0) {
+        el.textContent = `Fresh · ${formatLongDuration(remain)} left`;
+      } else {
+        el.textContent = '⚠️ EXPIRED — unsafe to eat!';
+        el.classList.add('is-expired');
+        el.closest('.inv-row, .modal-list-row')?.classList.add('is-expired');
+      }
+    });
+
+    root.querySelectorAll<HTMLElement>('[data-weekly-timer]').forEach((el) => {
+      const endsAt = Number(el.dataset.endsAt ?? 0);
+      if (!Number.isFinite(endsAt)) return;
+      const remain = Math.max(0, endsAt - now);
+      el.textContent = remain === 0 ? 'OPEN NOW!' : formatLongDuration(remain);
+    });
   }
 
   function snapshotReadyIds(): void {
@@ -2534,6 +2607,7 @@ export function mountApp(root: HTMLElement): () => void {
           const res = completeBreeding(state, breedingId, Date.now());
           if (res.ok && res.puppy && male && female) {
             soundFx.playFanfare();
+            grantXp(30);
             readyBreedingSet.delete(breedingId);
             persist();
             modal = {
@@ -2771,7 +2845,7 @@ export function mountApp(root: HTMLElement): () => void {
         const selectEl = root.querySelector<HTMLSelectElement>(
           `[data-inv-dog="${entryId}"]`
         );
-        const dogId = selectEl?.value ?? state.dogs[0]?.id;
+        const dogId = target.dataset.dogId ?? selectEl?.value ?? state.dogs[0]?.id;
         if (!dogId) return;
         const invEntry = (state.inventory ?? []).find((item) => item.id === entryId);
         const dog = state.dogs.find((d) => d.id === dogId);
