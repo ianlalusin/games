@@ -424,7 +424,7 @@ function renderTail(tailStyle: TailStyle, palette: CoatPalette, g: StageGeometry
       break;
   }
 
-  return `<g class="dog-tail dog-tail-${tailStyle}" style="transform-origin: ${bx}px ${by}px" transform="translate(${bx}, ${by}) scale(${formatNum(s)})">${shape}</g>`;
+  return `<g transform="translate(${bx}, ${by}) scale(${formatNum(s)})"><g class="dog-tail dog-tail-${tailStyle}" style="transform-origin: 0 0">${shape}</g></g>`;
 }
 
 function renderBody(
@@ -490,8 +490,8 @@ function renderBody(
     <path d="M ${rx - halfW} ${g.legTopY} L ${rx - halfW + 1} ${g.legBottomY} L ${rx + halfW - 1} ${g.legBottomY} L ${rx + halfW} ${g.legTopY}" fill="${palette.main}" stroke="${OUTLINE}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
     ${
       marking === 'tuxedo'
-        ? `<rect x="${lx - halfW + 1.2}" y="${g.legBottomY - 9}" width="${g.legWidth - 2.4}" height="9" rx="3" fill="${legFill}" />
-           <rect x="${rx - halfW + 1.2}" y="${g.legBottomY - 9}" width="${g.legWidth - 2.4}" height="9" rx="3" fill="${legFill}" />`
+        ? `<rect x="${formatNum(lx - halfW + 2.1)}" y="${g.legBottomY - 9}" width="${formatNum(g.legWidth - 4.2)}" height="9" rx="2.5" fill="${legFill}" />
+           <rect x="${formatNum(rx - halfW + 2.1)}" y="${g.legBottomY - 9}" width="${formatNum(g.legWidth - 4.2)}" height="9" rx="2.5" fill="${legFill}" />`
         : ''
     }
     <ellipse cx="${lx - 1}" cy="${g.legBottomY + 2}" rx="${g.pawRx}" ry="${g.pawRy}" fill="${pawFill}" stroke="${OUTLINE}" stroke-width="2.2" />

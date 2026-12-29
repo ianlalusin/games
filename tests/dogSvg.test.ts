@@ -24,10 +24,6 @@ function makeTestDog(overrides: Partial<Dog> = {}): Dog {
     sex: 'female',
     stage: 'adult',
     generation: 1,
-    genes: {
-      ...defaultGenes,
-      ...(overrides.genes ?? {}),
-    },
     stats: {
       scent: 25,
       strength: 25,
@@ -43,14 +39,10 @@ function makeTestDog(overrides: Partial<Dog> = {}): Dog {
       popularity: 0,
     },
     ...overrides,
-    ...(overrides.genes
-      ? {
-          genes: {
-            ...defaultGenes,
-            ...overrides.genes,
-          },
-        }
-      : {}),
+    genes: {
+      ...defaultGenes,
+      ...(overrides.genes ?? {}),
+    },
   };
 }
 
@@ -120,6 +112,10 @@ describe('renderDogSvg', () => {
     expect(new Set(outputs).size).toBe(TAIL_STYLES.length);
     for (const svg of outputs) {
       expect(svg).toContain('dog-tail');
+      const tailGroupMatch = svg.match(/<g\b[^>]*class="[^"]*\bdog-tail\b[^"]*"[^>]*>/);
+      expect(tailGroupMatch).not.toBeNull();
+      expect(tailGroupMatch?.[0]).not.toContain('translate(');
+      expect(tailGroupMatch?.[0]).toContain('transform-origin: 0 0');
       expect(svg).not.toContain('undefined');
       expect(svg).not.toContain('NaN');
     }
